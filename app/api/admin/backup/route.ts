@@ -2,6 +2,7 @@
 // Title: Database Backup and Restore API
 // Purpose: Allows administrators to export and import the entire database as JSON.
 
+import { listConceptRecords } from '@/lib/knowledge-store';
 import { NextRequest, NextResponse } from 'next/server';
 import { createPrisma } from '@/lib/prisma';
 import { auth } from '@clerk/nextjs/server';
@@ -141,7 +142,9 @@ export async function GET(req: NextRequest) {
       const imageSourcesTranslations = isImages ? await prisma.$queryRawUnsafe<{imageUrl: string|null}[]>('SELECT imageUrl FROM "QuizTranslation"') : translations;
       const imageSourcesChannels = isImages ? await prisma.channel.findMany({ select: { avatarUrl: true } }) : channels;
 
+      const conceptRecords = await listConceptRecords(prisma);
       assets = await collectManagedAssets([
+        ...conceptRecords.flatMap(r => [r.draft.imageUrl, r.published?.imageUrl, ...r.history.map(h => h.draft.imageUrl)]),
         ...imageSourcesQuizzes.map((entry: any) => entry.imageUrl),
         ...((imageSourcesTranslations as any[]) || []).map((entry) => entry.imageUrl),
         ...imageSourcesChannels.map((entry: any) => entry.avatarUrl),

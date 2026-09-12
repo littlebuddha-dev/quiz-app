@@ -1465,6 +1465,7 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
             <button type="button" onClick={() => setMainTab('usage')} className={`px-6 py-2.5 rounded-xl font-black text-sm transition-all whitespace-nowrap ${mainTab === 'usage' ? 'bg-amber-500 text-white' : 'text-zinc-500'}`}>💳 資金管理</button>
             <button type="button" onClick={() => setMainTab('system-tools')} className={`px-6 py-2.5 rounded-xl font-black text-sm transition-all whitespace-nowrap ${mainTab === 'system-tools' ? 'bg-amber-500 text-white' : 'text-zinc-500'}`}>🛠️ ツール</button>
             <button type="button" onClick={() => setMainTab('tools')} className={`px-6 py-2.5 rounded-xl font-black text-sm transition-all whitespace-nowrap ${mainTab === 'tools' ? 'bg-amber-500 text-white' : 'text-zinc-500'}`}>🔗 外部ツール</button>
+            <a href="/admin/concepts" className="px-6 py-2.5 rounded-xl font-black text-sm text-blue-600 whitespace-nowrap">Concept Studio</a>
             <button type="button" onClick={() => setMainTab('backup')} className={`px-6 py-2.5 rounded-xl font-black text-sm transition-all whitespace-nowrap ${mainTab === 'backup' ? 'bg-amber-500 text-white' : 'text-zinc-500'}`}>💾 バックアップ</button>
           </div>
 

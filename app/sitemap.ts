@@ -1,8 +1,11 @@
+import { publicConcepts } from '@/lib/knowledge-store';
 import type { MetadataRoute } from 'next';
 import { createPrisma } from '@/lib/prisma';
 import { getCloudflareContext } from '@/lib/cloudflare';
 import { getSiteUrl } from '@/lib/site-config';
 import { PUBLIC_AGE_GROUPS } from '@/lib/public-collections';
+
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
@@ -183,7 +186,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.84,
     }));
 
-    return [...staticRoutes, ...quizRoutes, ...channelRoutes, ...categoryRoutes, ...ageRoutes];
+    const conceptRoutes: MetadataRoute.Sitemap = (await publicConcepts(prisma)).map(c => ({url: `${siteUrl}/concepts/${c.slug}`, changeFrequency: 'weekly', priority: 0.8}));
+    return [...conceptRoutes, ...staticRoutes, ...quizRoutes, ...channelRoutes, ...categoryRoutes, ...ageRoutes];
   } catch (error) {
     console.error('Failed to build dynamic sitemap entries:', error);
     return fallbackStaticRoutes;

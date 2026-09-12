@@ -15,6 +15,7 @@ function normalizeLocale(value?: string | null) {
 // ログインしていなくてもアクセス可能なパブリックなルートを定義
 const isPublicRoute = createRouteMatcher([
   '/',
+  '/concepts/(.*)',
   '/new(.*)',
   '/popular(.*)',
   '/age(.*)',

@@ -8,6 +8,9 @@ import { getCloudflareContext } from '@/lib/cloudflare';
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { ensureLocalUser } from '@/lib/clerk-sync';
+import { publicConcepts } from '@/lib/knowledge-store';
+import { prisma as knowledgeDb } from '@/lib/prisma';
+import KnowledgeHome from './components/knowledge/KnowledgeHome';
 import QuizClientWrapper from './components/QuizClientWrapper';
 import { Quiz, StudyRecommendations, WeakCategoryInsight } from './types';
 import { calculateStreak } from '@/lib/streak';
@@ -76,8 +79,13 @@ function resolveCategoryParamToId(rawValue: string | undefined, categories: Home
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; minAge?: string; maxAge?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; minAge?: string; maxAge?: string; mode?: string; library?: string }>;
 }) {
+  const params = await searchParams;
+  if (!params.library && params.q === undefined && params.category === undefined && params.minAge === undefined && params.maxAge === undefined) {
+    const mode = params.mode === 'learn' || params.mode === 'reference' ? params.mode : 'discover';
+    return <KnowledgeHome key={mode} mode={mode} concepts={await publicConcepts(knowledgeDb)} />;
+  }
   const { env } = await getCloudflareContext({ async: true });
   const prisma = createPrisma(env);
   const { q: searchQuery, category: activeCategory, minAge: minAgeParam, maxAge: maxAgeParam } = await searchParams;

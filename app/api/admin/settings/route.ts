@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing key or value' }, { status: 400 });
     }
 
+    if (key.startsWith('knowledge:')) return NextResponse.json({ error: 'USE_CONCEPT_EDITOR' }, { status: 400 });
     let normalizedValue = String(value);
     if (key === 'educational_guidelines') {
       let parsedValue: unknown = value;
