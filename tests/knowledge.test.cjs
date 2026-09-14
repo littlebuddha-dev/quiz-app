@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node CommonJS harness loads isolated TypeScript modules. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -104,4 +105,53 @@ test('learning order places published prerequisites before dependent concepts',(
   const ordered=model.learningOrder([...model.seedConcepts].reverse());
   assert.ok(ordered.findIndex(c=>c.slug==='mass')<ordered.findIndex(c=>c.slug==='gravity'));
   assert.ok(ordered.findIndex(c=>c.slug==='gravity')<ordered.findIndex(c=>c.slug==='orbits'));
+});
+
+test('unified discovery searches all languages and normalized text without shipping answer content', () => {
+  const discovery = load('lib/content-discovery.ts');
+  const summaries = discovery.summarizeConcepts(model.seedConcepts);
+  assert.deepEqual(discovery.searchConcepts(summaries, ' ＧＲＡＶＩＴＹ ').map(c=>c.slug), ['gravity']);
+  assert.ok(discovery.searchConcepts(summaries, '重力').some(c=>c.slug==='gravity'));
+  assert.equal(discovery.searchConcepts(summaries, 'does not exist').length, 0);
+  assert.equal(discovery.searchConcepts(summaries, '').length, summaries.length);
+  assert.equal(Object.hasOwn(summaries[0], 'correct'), false);
+  assert.equal(Object.hasOwn(summaries[0], 'answers'), false);
+});
+test('quiz previews keep the requested translation with a deterministic fallback', () => {
+  const discovery = load('lib/content-discovery.ts');
+  const quiz = {translations:[{locale:'ja',title:'日本語'},{locale:'en',title:'English'}]};
+  assert.equal(discovery.quizPreviewTitle(quiz,'en').title, 'English');
+  assert.equal(discovery.quizPreviewTitle(quiz,'zh').title, '日本語');
+  assert.equal(discovery.quizPreviewTitle({translations:[]},'ja'), undefined);
+});
+
+const discovery = load('lib/discovery.ts', { './knowledge-model': model });
+test('daily archive selection is stable and changes at the Japan date boundary', () => {
+  const before = discovery.discoveryDay(new Date('2026-09-13T14:59:59Z'));
+  const after = discovery.discoveryDay(new Date('2026-09-13T15:00:00Z'));
+  assert.equal(after, before + 1);
+  assert.notEqual(discovery.dailyIndex(before, 9), discovery.dailyIndex(after, 9));
+  assert.equal(discovery.dailyIndex(after, 0), 0);
+  assert.equal(new Set(Array.from({length:9}, (_, i) => discovery.dailyIndex(after+i,9))).size,9);
+});
+test('reading progress tolerates broken storage and ignores unpublished or removed topics', () => {
+  for (const raw of ['', 'null', 'invalid', '{"completed":42}', '[]']) assert.deepEqual(discovery.parseReadingProgress(raw), {completed:[],last:null});
+  const progress = discovery.parseReadingProgress(JSON.stringify({completed:['mass','mass','removed',null,'../../admin'],last:'removed'}));
+  const journey = discovery.readingJourney(model.seedConcepts, progress);
+  assert.equal(journey.completed, 1);
+  assert.equal(journey.next.slug, 'gravity');
+  assert.equal(discovery.readingJourney(model.seedConcepts, {completed:[],last:'gravity'}).next.slug,'gravity');
+  assert.equal(discovery.readingJourney(model.seedConcepts, {completed:model.seedConcepts.map(c=>c.slug),last:'mass'}).next,undefined);
+  assert.equal(discovery.readingJourney([],progress).completed,0);
+});
+const daily = load('lib/daily-quiz.ts', { './discovery': discovery });
+test('daily quiz uses the archive and safely handles a small or empty catalog', async () => {
+  const calls = [];
+  const db = { quiz: { count: async args => { calls.push(args); return args.where.id.notIn.length ? 0 : 2; }, findFirst: async args => { calls.push(args); return {id:'available'}; } } };
+  assert.deepEqual(await daily.dailyQuiz(db,['new'],new Date('2026-09-14T00:00:00Z')), {id:'available'});
+  assert.deepEqual(calls[0].where.id.notIn,['new']);
+  assert.deepEqual(calls[2].where.id.notIn,[]);
+  assert.deepEqual(calls[2].where.translations,{some:{}});
+  assert.ok(calls[2].skip >= 0 && calls[2].skip < 2);
+  assert.equal(await daily.dailyQuiz({quiz:{count:async()=>0}},[]), null);
 });

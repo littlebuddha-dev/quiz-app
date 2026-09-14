@@ -3,6 +3,8 @@
 // Title: Watch Page (Detail)
 // Purpose: Individual page for a quiz, showing details and comments.
 
+import { summarizeConcepts } from '@/lib/content-discovery';
+import { publicConcepts } from '@/lib/knowledge-store';
 import { createPrisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import WatchClientWrapper from './WatchClientWrapper';
@@ -83,7 +85,7 @@ export async function generateMetadata({
     getAbsoluteUrl(`/api/quiz/${id}/og-image?locale=${locale}`);
 
   return {
-    title: baseTitle,
+    title: translation.title,
     description,
     alternates: {
       canonical,
@@ -456,6 +458,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
         initialCleared={isCleared}
         isLoggedIn={!!clerkId}
         relatedQuizzes={relatedQuizzes}
+        relatedConcepts={summarizeConcepts((await publicConcepts(prisma)).filter(concept => concept.quizIds.includes(id)))}
         userStatus={userStatus}
         missionProgress={missionProgress}
       />

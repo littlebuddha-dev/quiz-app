@@ -13,9 +13,9 @@ const ROOT_TITLE: LocalizedText = {
 };
 
 const ROOT_DESCRIPTION: LocalizedText = {
-  ja: 'Cueは「すべての人に学ぶことの楽しさを伝えたい」という想いから生まれた、直感的なクイズプラットフォームです。論理的パズルや多言語クイズを通じて、知的好奇心を刺激する新しい学習体験を提供します。',
-  en: 'Cue is an intuitive quiz platform built to make learning enjoyable for everyone, with logic puzzles and multilingual quizzes that spark curiosity.',
-  zh: 'Cue 是一个直观的测验平台，通过逻辑谜题和多语言问答激发好奇心，让每个人都能享受学习的乐趣。',
+  ja: '気になる問いから、つながる知識へ。Cueでは、触って試せる実験、深さを選べる解説、毎日のクイズを通じて、学ぶ楽しさに出会えます。日本語・英語・简体中文に対応。',
+  en: 'Follow your curiosity with interactive experiments, explanations at your own depth, and daily quizzes. Explore connected knowledge in Japanese, English, and Simplified Chinese.',
+  zh: '从好奇的问题出发，通过互动实验、不同深度的知识解说和每日测验，感受学习的乐趣。支持日语、英语和简体中文。',
 };
 
 const OG_LOCALE: Record<Locale, string> = {

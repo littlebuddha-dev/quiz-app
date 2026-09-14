@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
+import "./editorial.css";
 import "katex/dist/katex.min.css";
 import { getStoredPublicAdSenseSettings } from "@/lib/adsense-server";
 import { getServerLocale } from "@/lib/locale-server";

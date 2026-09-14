@@ -12,6 +12,11 @@ import LatexRenderer from '../../components/LatexRenderer';
 import QuizVisual from '../../components/QuizVisual';
 
 // ... (other imports)
+import { ConceptCollection } from '../../components/knowledge/ContentCollection';
+import type { ConceptSummary } from '@/lib/content-discovery';
+import ShareButton from '../../components/discovery/ShareButton';
+import DiscoveryLink from '../../components/discovery/DiscoveryLink';
+import discoveryStyles from '../../components/discovery/discovery.module.css';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import { Quiz } from '../../types';
@@ -56,6 +61,7 @@ export interface WatchClientProps {
   initialCleared: boolean;
   isLoggedIn: boolean;
   relatedQuizzes: RelatedQuiz[];
+  relatedConcepts?: ConceptSummary[];
   userStatus?: { xp: number; level: number; role: string };
   missionProgress?: {
     missionQuizIds: string[];
@@ -73,6 +79,7 @@ export default function WatchClient({
   initialCleared,
   isLoggedIn,
   relatedQuizzes,
+  relatedConcepts = [],
   userStatus,
   missionProgress,
 }: WatchClientProps) {
@@ -171,6 +178,7 @@ export default function WatchClient({
 
   const explanation = t.explanation?.trim();
   const detailedExplanation = t.detailedExplanation?.trim();
+  const nextQuiz = relatedQuizzes.find(candidate => candidate.id !== quiz.id);
   const relatedKnowledge = t.relatedKnowledge?.trim();
   const learningPoints = splitContentLines(t.learningPoints);
   const sourceLines = splitContentLines(t.sources);
@@ -394,7 +402,7 @@ export default function WatchClient({
         onClose={() => setShowCorrectEffect(false)}
         message={locale === 'ja' ? 'すばらしい！正解です！' : locale === 'en' ? 'Excellent! Correct!' : '太棒了！答对了！'}
         score={locale === 'ja' ? '+10 XP 獲得' : locale === 'en' ? '+10 XP Gained' : '+10 XP 经验值'}
-        btnLabel={locale === 'ja' ? 'つぎへすすむ →' : locale === 'en' ? 'Next →' : '下一步 →'}
+        btnLabel={({ja:'解説を読む →',en:'Read the explanation →',zh:'阅读解析 →'})[locale]}
       />
       <Header
         locale={locale}
@@ -409,6 +417,10 @@ export default function WatchClient({
 
           {/* 左側: メインプレイヤーエリア */}
           <div className="flex-1 min-w-0 w-full">
+            <Link href={`/?library=1&format=quiz&lang=${locale}`} className="cue-text-link">← {({ja:'ライブラリ',en:'Library',zh:'内容库'})[locale]}</Link>
+            <ShareButton key={locale} title={t.title} path={`/watch/${quiz.id}`} locale={locale}/>
+            {relatedConcepts.length > 0 && <ConceptCollection concepts={relatedConcepts} locale={locale} title={({ja:'このクイズにつながる解説',en:'Understand the idea behind this quiz',zh:'理解这道题背后的知识'})[locale]}/>}
+
             {!isOnline && (
               <div className="mb-4 rounded-3xl border border-emerald-200/70 bg-emerald-50/80 px-4 py-3">
                 <div className="text-[11px] font-black uppercase tracking-[0.25em] text-emerald-600">Offline</div>
@@ -671,6 +683,15 @@ export default function WatchClient({
                 </div>
               )}
 
+              {showAnswer && <section className={discoveryStyles.next} aria-label={({ja:'次の学びへ',en:'Keep exploring',zh:'继续探索'})[locale]}>
+                <div className={discoveryStyles.eyebrow}>{({ja:'この発見を、次につなげよう。',en:'Let this discovery lead to another.',zh:'从这个发现，走向下一个。'})[locale]}</div>
+                <h2>{nextQuiz ? (nextQuiz.translations[locale]?.title || nextQuiz.title) : ({ja:'ほかのテーマも探してみよう',en:'Explore another topic',zh:'探索其他主题'})[locale]}</h2>
+                <div className={discoveryStyles.actions}>
+                  {nextQuiz ? <DiscoveryLink className={discoveryStyles.primary} placement="quiz_answer_next" contentId={nextQuiz.id} href={`/watch/${nextQuiz.id}?lang=${locale}`}>{({ja:'次の一問に挑戦',en:'Try the next quiz',zh:'挑战下一题'})[locale]} →</DiscoveryLink> : null}
+                  {relatedConcepts[0] ? <DiscoveryLink placement="quiz_answer_concept" contentId={relatedConcepts[0].slug} href={`/concepts/${relatedConcepts[0].slug}?lang=${locale}`}>{relatedConcepts[0].title[locale]} · {({ja:'解説を読む',en:'Read the topic',zh:'阅读知识'})[locale]} →</DiscoveryLink> : <DiscoveryLink placement="quiz_answer_library" contentId="library" href={`/?library=1&lang=${locale}`}>{({ja:'ライブラリで探す',en:'Explore the library',zh:'浏览内容库'})[locale]} →</DiscoveryLink>}
+                </div>
+              </section>}
+
               {(detailedExplanation || relatedKnowledge || learningPoints.length > 0 || sourceLines.length > 0 || referenceLines.length > 0) && (
                 <section className="mt-8 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8">
                   <div className="mb-6">
@@ -802,7 +823,7 @@ export default function WatchClient({
             </h3>
             <div className="flex flex-col gap-5">
               {relatedQuizzes?.map((rel) => (
-                <Link href={`/watch/${rel.id}`} key={rel.id} className="flex items-start gap-4 group cursor-pointer">
+                <Link href={`/watch/${rel.id}?lang=${locale}`} key={rel.id} className="flex items-start gap-4 group cursor-pointer">
                   {(() => {
                     const relTranslation = rel.translations?.[locale] || rel.translations?.ja || null;
                     const relTitle = relTranslation?.title || rel.title;
@@ -815,6 +836,7 @@ export default function WatchClient({
                             src={relImage}
                             alt={relTitle}
                             fill
+                            sizes="176px"
                             className="object-cover group-hover:scale-110 transition-transform duration-500"
                           />
                           <div className="absolute bottom-1.5 right-1.5 bg-black/80 backdrop-blur-sm text-white text-[9px] font-black px-1.5 py-0.5 rounded-md border border-white/10">

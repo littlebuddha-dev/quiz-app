@@ -8,9 +8,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Sidebar, { SidebarContents } from './Sidebar';
+import collectionStyles from './knowledge/collection.module.css';
+import { ConceptCollection } from './knowledge/ContentCollection';
+import { searchConcepts, type ConceptSummary } from '@/lib/content-discovery';
 import Header from './Header';
 import Footer from './Footer';
-import DiscoveryHero from './DiscoveryHero';
 import { Quiz, Locale, StudyRecommendations } from '../types';
 import LatexRenderer from './LatexRenderer';
 import AdSense from './AdSense';
@@ -289,6 +291,7 @@ export type QuizClientWrapperProps = QuizClientProps & {
     icon?: string | null;
   }[];
   hideHeader?: boolean;
+  concepts?: ConceptSummary[];
 };
 
 export default function QuizClient({ 
@@ -303,10 +306,12 @@ export default function QuizClient({
   initialMinAge = 0,
   initialMaxAge = 100,
   studyRecommendations,
-  hideHeader = false 
+  hideHeader = false,
+  concepts = [],
 }: QuizClientWrapperProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const format = searchParams.get('format') || 'all';
   const { locale, setLocale } = usePreferredLocale();
   const isOnline = useOnlineStatus();
   const [, startTransition] = useTransition();
@@ -418,6 +423,7 @@ export default function QuizClient({
   // URLクエリを更新するヘルパー
   const updateQuery = (params: Record<string, string | null>) => {
     const newSearchParams = new URLSearchParams(searchParams?.toString());
+    newSearchParams.set('library', '1');
     Object.entries(params).forEach(([key, value]) => {
       if (value) {
         newSearchParams.set(key, value);
@@ -538,20 +544,21 @@ export default function QuizClient({
     const recommendedIds = activeStudyRecommendations?.dailyQuizIds?.length
       ? activeStudyRecommendations.dailyQuizIds
       : sortedQuizzes.slice(0, recommendedQuizCount).map((quiz) => quiz.id);
-    const recommendedSet = new Set(recommendedIds);
+    const recommendedSet = new Set(activeStudyRecommendations ? recommendedIds.slice(0, recommendedQuizCount) : []);
     const recommendedQuizzes = sortedQuizzes.filter((quiz) => recommendedSet.has(quiz.id)).slice(0, recommendedQuizCount);
     const latestQuizzes = [...sourceQuizzes]
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .filter(quiz => !recommendedSet.has(quiz.id))
       .slice(0, 8);
     const latestSet = new Set(latestQuizzes.map((quiz) => quiz.id));
-    const archiveQuizzes = sortedQuizzes.filter((quiz) => !latestSet.has(quiz.id));
+    const archiveQuizzes = sortedQuizzes.filter((quiz) => !latestSet.has(quiz.id) && !recommendedSet.has(quiz.id));
 
     return [
       { key: 'recommended', title: studyText.recommendedSection, quizzes: recommendedQuizzes },
       { key: 'latest', title: studyText.latestSection, quizzes: latestQuizzes },
       { key: 'archive', title: studyText.archiveSection, quizzes: archiveQuizzes },
     ].filter((section) => section.quizzes.length > 0);
-  }, [activeStudyRecommendations?.dailyQuizIds, displayQuizzes, recommendedQuizCount, sortedQuizzes, sourceQuizzes, studyMode, studyText.archiveSection, studyText.latestSection, studyText.recommendedSection]);
+  }, [activeStudyRecommendations, displayQuizzes, recommendedQuizCount, sortedQuizzes, sourceQuizzes, studyMode, studyText.archiveSection, studyText.latestSection, studyText.recommendedSection]);
   const affiliateQuiz = useMemo(() => {
     const primarySectionQuiz = homepageSections.find((section) => section.quizzes.length > 0)?.quizzes[0];
     return primarySectionQuiz || displayQuizzes[0] || sortedQuizzes[0] || sourceQuizzes[0] || null;
@@ -572,9 +579,6 @@ export default function QuizClient({
     ? Math.min(activeStudyRecommendations.solvedTodayCount / Math.max(activeStudyRecommendations.dailyGoalTarget, 1), 1)
     : 0;
   const primaryDailyQuiz = dailyQuizzes[0];
-  const discoveryQuiz = displayQuizzes.find(quiz => quiz.targetAge >= 13) || displayQuizzes[0];
-  const discoveryBundle = discoveryQuiz ? getQuizDisplayBundle(discoveryQuiz, locale) : null;
-  const showDiscovery = !hideHeader && isOnline && studyMode === 'all' && !searchQuery && activeCategory === 'すべて';
 
   return (
     <div className={hideHeader ? '' : 'min-h-screen bg-[var(--background)] text-[var(--foreground)]'}>
@@ -590,7 +594,7 @@ export default function QuizClient({
       )}
 
       {/* サイドバー */}
-      <Sidebar
+      {format !== 'concept' && <Sidebar
         locale={locale}
         categories={orderedCategories}
         isAdminMode={isAdminMode}
@@ -602,11 +606,17 @@ export default function QuizClient({
         minAge={minAge}
         maxAge={maxAge}
         onAgeRangeChange={handleAgeRangeChange}
-      />
+      />}
 
       {/* メインコンテンツ */}
-      <main className="cue-home-main pt-[calc(var(--header-height)+1rem)] md:pl-72 px-4 sm:px-6 pb-10">
-        {showDiscovery ? <DiscoveryHero locale={locale} quiz={discoveryQuiz && discoveryBundle ? { id: discoveryQuiz.id, title: discoveryBundle.translation.title, image: discoveryBundle.cardImage } : undefined} /> : <h1 className="cue-results-title">{locale === 'ja' ? 'クイズを探す' : locale === 'en' ? 'Explore quizzes' : '探索测验'}</h1>}
+      <main className={`cue-home-main ${format === 'concept' ? collectionStyles.noSidebar : ''} pt-[calc(var(--header-height)+1rem)] md:pl-72 px-4 sm:px-6 pb-10`}>
+        {!hideHeader && <div className="cue-library-intro"><h1 className="cue-results-title">{({ja:'コンテンツライブラリ',en:'Content library',zh:'内容库'})[locale]}</h1><p>{({ja:'解説で理解する。クイズで試す。気になることを、同じ場所から。',en:'Read to understand. Answer to explore. Find both in one place.',zh:'阅读理解，答题探索。在同一个地方找到你感兴趣的内容。'})[locale]}</p>
+          <label className="cue-library-search">{({ja:'ライブラリ内を検索',en:'Search this library',zh:'搜索内容库'})[locale]}<input type="search" value={searchQuery} onChange={handleSearch} placeholder={({ja:'テーマやキーワード',en:'Topic or keyword',zh:'主题或关键词'})[locale]}/></label>
+          <div className={collectionStyles.formatTabs} role="group" aria-label={({ja:'コンテンツの種類',en:'Content type',zh:'内容类型'})[locale]}>{['all','concept','quiz'].map((f,i)=><button key={f} aria-pressed={format===f} onClick={()=>updateQuery({format:f})}>{({ja:['すべて','解説・実験','クイズ'],en:['All','Topics & experiments','Quizzes'],zh:['全部','知识与实验','测验']})[locale][i]}</button>)}</div>
+        </div>}
+        {!hideHeader && format !== 'quiz' && <ConceptCollection concepts={searchConcepts(concepts, searchQuery)} locale={locale} title={({ja:'読む・理解する',en:'Read & understand',zh:'阅读与理解'})[locale]}/>}
+        <div hidden={!hideHeader && format === 'concept'}>
+        {!hideHeader && <p className="cue-filter-note">{({ja:'クイズを絞り込む · 科目・年齢・学習モードはクイズに適用されます。',en:'Filter quizzes · Subject, age and study modes apply to quizzes.',zh:'筛选测验 · 学科、年龄和学习模式适用于测验。'})[locale]}</p>}
         {/* モバイル向けカテゴリー表示（横スクロール） */}
         <div className="md:hidden pt-4 pb-4 -mx-4 px-4 mb-4">
           <SidebarContents
@@ -732,7 +742,7 @@ export default function QuizClient({
                         {dailyQuizzes.slice(0, 3).map((quiz) => {
                           const { translation: qt } = getQuizDisplayBundle(quiz, locale);
                           return (
-                            <Link key={quiz.id} href={`/watch/${quiz.id}`} className="block rounded-2xl bg-white/80 px-3 py-2.5 font-bold hover:bg-white transition-colors">
+                            <Link key={quiz.id} href={`/watch/${quiz.id}?lang=${locale}`} className="block rounded-2xl bg-white/80 px-3 py-2.5 font-bold hover:bg-white transition-colors">
                               <div className="line-clamp-2 text-sm"><LatexRenderer text={qt.title} /></div>
                               <div className="mt-1 text-[10px] text-zinc-400 font-bold">
                                 {quiz.viewCount || 0}{locale === 'ja' ? ' 回視聴' : ' views'}
@@ -753,7 +763,7 @@ export default function QuizClient({
                         {reviewQuizzes.slice(0, 3).map((quiz) => {
                           const { translation: qt } = getQuizDisplayBundle(quiz, locale);
                           return (
-                            <Link key={quiz.id} href={`/watch/${quiz.id}`} className="block rounded-2xl bg-white/80 px-3 py-2.5 font-bold hover:bg-white transition-colors">
+                            <Link key={quiz.id} href={`/watch/${quiz.id}?lang=${locale}`} className="block rounded-2xl bg-white/80 px-3 py-2.5 font-bold hover:bg-white transition-colors">
                               <div className="line-clamp-2 text-sm"><LatexRenderer text={qt.title} /></div>
                               <div className="mt-1 text-[10px] text-zinc-400 font-bold">
                                 {quiz.viewCount || 0}{locale === 'ja' ? ' 回視聴' : ' views'}
@@ -813,7 +823,7 @@ export default function QuizClient({
                         return (
                           <Link
                             key={quiz.id}
-                            href={`/watch/${quiz.id}`}
+                            href={`/watch/${quiz.id}?lang=${locale}`}
                             className="block rounded-2xl bg-white/80 px-3 py-3 font-bold hover:bg-white transition-colors"
                           >
                             <div className="text-[10px] font-black text-fuchsia-500 mb-1">MISSION {index + 1}</div>
@@ -861,7 +871,7 @@ export default function QuizClient({
 
               return (
                 <Link 
-                  href={`/watch/${quiz.id}`}
+                  href={`/watch/${quiz.id}?lang=${locale}`}
                   key={quiz.id} 
                   className="cue-quiz-card group min-w-0 cursor-pointer flex flex-col gap-3 overflow-hidden break-words [overflow-wrap:anywhere]"
                 >
@@ -931,8 +941,8 @@ export default function QuizClient({
             ))
           ) : (
              <div className="flex flex-col items-center justify-center p-20 text-zinc-400">
-                 <div className="text-xl font-bold">クイズが見つかりません</div>
-                 <div className="mt-2 text-sm">左側のメニューからAIでクイズを生成してみてください。</div>
+                 <div className="text-xl font-bold">{({ja:'クイズが見つかりません',en:'No quizzes found',zh:'没有找到测验'})[locale]}</div>
+                 <div className="mt-2 text-sm">{({ja:'キーワードを変えるか、科目・対象年齢の絞り込みを広げてみてください。',en:'Try another keyword or broaden the subject and age filters.',zh:'请更换关键词，或扩大所选学科和年龄范围。'})[locale]}</div>
              </div>
           )}
         </div>
@@ -945,7 +955,7 @@ export default function QuizClient({
 
                 return (
                   <Link
-                    href={`/watch/${quiz.id}`}
+                    href={`/watch/${quiz.id}?lang=${locale}`}
                     key={quiz.id}
                     className="block rounded-3xl border border-[var(--border)] bg-[var(--card)] px-4 py-3"
                   >
@@ -986,8 +996,9 @@ export default function QuizClient({
             )}
           </div>
         )}
+        </div>
       </main>
-      <div className="md:pl-72">
+      <div className={format === 'concept' ? '' : 'md:pl-72'}>
         <Footer />
       </div>
     </div>

@@ -1,0 +1,26 @@
+/* Warm editorial finish · ivory, terracotta, serif headlines and fine rules. */
+.cue-unified-header{background:var(--cue-paper)}
+.cue-wordmark,.cue-header-top>.cue-wordmark{font-family:var(--cue-display-font);font-weight:400;font-size:48px;letter-spacing:-.065em;line-height:1}
+.cue-wordmark>span{color:var(--cue-ink)}
+.cue-header-top{border-bottom:1px solid var(--cue-line)}
+.cue-header-bottom nav a{font-weight:500;letter-spacing:.06em;font-size:13px}
+.cue-header input{background:transparent;border-radius:4px}
+.cue-global-search input::placeholder{color:var(--cue-muted);opacity:1}
+.cue-header-account button{box-shadow:none;border-radius:4px;font-weight:500}
+.cue-study-menu>div{box-shadow:none;border-radius:4px}
+.cue-library-intro h1,.cue-results-title,.cue-discovery h1,.cue-collection h2,.cue-watch h1{font-family:var(--cue-display-font);font-weight:400;letter-spacing:.025em;line-height:1.5}
+.cue-library-intro h1{font-size:clamp(28px,3.3vw,42px)}
+.cue-library-intro{padding-bottom:28px}
+.cue-library-search input{border-radius:4px;background:var(--cue-surface)}
+.cue-sidebar button,.cue-sidebar a{box-shadow:none;border-radius:4px;font-weight:500;color:var(--cue-muted)}
+.cue-sidebar .bg-amber-500,.cue-sidebar .bg-zinc-900{color:var(--cue-on-accent)}
+.cue-sidebar .bg-zinc-900{background:var(--cue-solid-ink)}
+.cue-quiz-card h3{font-family:var(--cue-display-font);font-size:19px;font-weight:500;line-height:1.8}
+.cue-footer{background:var(--cue-feature-paper);padding-block:40px}
+.cue-footer p{font-family:var(--cue-display-font);font-size:15px;color:var(--cue-ink)}
+@media(max-width:639px){
+ .cue-header-top>.cue-wordmark{font-size:38px}
+ .cue-header-top{border-bottom:0}
+ .cue-header-bottom nav a{font-size:12px;letter-spacing:.02em}
+ .cue-library-intro h1{font-size:28px}
+}

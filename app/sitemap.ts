@@ -186,7 +186,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.84,
     }));
 
-    const conceptRoutes: MetadataRoute.Sitemap = (await publicConcepts(prisma)).map(c => ({url: `${siteUrl}/concepts/${c.slug}`, changeFrequency: 'weekly', priority: 0.8}));
+    const conceptRoutes: MetadataRoute.Sitemap = (await publicConcepts(prisma)).flatMap(c =>
+      ['ja', 'en', 'zh'].map(lang => ({
+        url: `${siteUrl}/concepts/${c.slug}?lang=${lang}`,
+        changeFrequency: 'weekly' as const, priority: 0.8,
+        alternates: { languages: { ja: `${siteUrl}/concepts/${c.slug}?lang=ja`, en: `${siteUrl}/concepts/${c.slug}?lang=en`, 'zh-CN': `${siteUrl}/concepts/${c.slug}?lang=zh` } },
+      }))
+    );
     return [...conceptRoutes, ...staticRoutes, ...quizRoutes, ...channelRoutes, ...categoryRoutes, ...ageRoutes];
   } catch (error) {
     console.error('Failed to build dynamic sitemap entries:', error);

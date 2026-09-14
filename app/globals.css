@@ -237,3 +237,42 @@ h1, h2, h3 { text-wrap: balance; }
 
 html, body { overflow-x: clip; }
 .cue-primary:active { opacity: .85; }
+
+/* Shared navigation across discovery, concepts and the existing quiz experience. */
+:root { --header-height: 116px; }
+.cue-unified-header { position:fixed; inset:0 0 auto; z-index:50; height:var(--header-height); border-bottom:1px solid var(--cue-line); padding:0 32px; color:var(--cue-ink); font-family:var(--cue-font); }
+.cue-header-top { display:flex; align-items:center; gap:32px; height:68px; max-width:1440px; margin:auto; }
+.cue-header-top>.cue-wordmark { font-size:34px; flex-shrink:0; }
+.cue-global-search { display:flex; align-items:center; max-width:560px; flex:1; margin-inline:auto; position:relative; min-width:0; }
+.cue-global-search input { width:100%; padding:9px 44px 9px 16px; font-size:13px; }
+.cue-global-search button { position:absolute; right:4px; padding:10px; color:var(--cue-accent); }
+.cue-header-account { display:flex; align-items:center; gap:16px; margin-left:auto; flex-shrink:0; }
+.cue-header-account select { background:transparent; font:inherit; font-size:12px; width:80px; }
+.cue-header-bottom { display:flex; align-items:center; justify-content:space-between; max-width:1440px; margin:auto; height:48px; }
+.cue-header-bottom nav { display:flex; height:100%; gap:32px; }
+.cue-header-bottom nav a { display:flex; align-items:center; border-bottom:2px solid transparent; font-size:14px; font-weight:600; white-space:nowrap; }
+.cue-header-bottom nav a[aria-current] { color:var(--cue-accent); border-color:var(--cue-accent); }
+.cue-study-menu { position:relative; font-size:12px; }
+.cue-study-menu summary { cursor:pointer; padding:12px 0; white-space:nowrap; }
+.cue-study-menu>div { position:absolute; top:100%; right:0; width:180px; padding:12px; background:var(--cue-surface); border:1px solid var(--cue-line); border-radius:8px; box-shadow:0 8px 24px var(--cue-line); }
+.cue-study-menu a { display:block; padding:10px; white-space:nowrap; }
+.cue-study-menu p { padding:10px; color:var(--cue-muted); }
+.cue-study-menu a:hover { background:var(--cue-accent-soft); }
+.cue-library-intro { border-bottom:1px solid var(--cue-line); padding-bottom:24px; margin-bottom:24px; }
+.cue-library-intro h1 { margin-bottom:10px; }
+.cue-library-intro p { color:var(--cue-muted); line-height:1.8; font-size:14px; }
+.cue-library-search { display:block; margin-top:20px; font-size:13px; max-width:680px; }
+.cue-library-search input { display:block; width:100%; margin-top:8px; background:var(--cue-surface); border:1px solid var(--cue-line); padding:12px 16px; border-radius:8px; }
+@media(max-width:639px) {
+  :root { --header-height:164px; }
+  .cue-unified-header { padding:0 16px; }
+  .cue-header-top { height:116px; flex-wrap:wrap; gap:0 16px; padding-top:10px; padding-bottom:8px; }
+  .cue-header-top>.cue-wordmark { font-size:30px; }
+  .cue-header-account { gap:12px; }
+  .cue-global-search { order:3; flex-basis:100%; max-width:none; }
+  .cue-header-bottom nav { gap:20px; }
+  .cue-header-bottom nav a { font-size:12px; }
+  .cue-study-menu { font-size:11px; }
+}
+
+.cue-filter-note{font-size:12px;line-height:1.8;color:var(--cue-muted);margin-bottom:20px}

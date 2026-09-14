@@ -8,8 +8,10 @@ import { getCloudflareContext } from '@/lib/cloudflare';
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { ensureLocalUser } from '@/lib/clerk-sync';
+import { summarizeConcepts } from '@/lib/content-discovery';
 import { publicConcepts } from '@/lib/knowledge-store';
 import { prisma as knowledgeDb } from '@/lib/prisma';
+import { dailyQuiz } from '@/lib/daily-quiz';
 import KnowledgeHome from './components/knowledge/KnowledgeHome';
 import QuizClientWrapper from './components/QuizClientWrapper';
 import { Quiz, StudyRecommendations, WeakCategoryInsight } from './types';
@@ -79,16 +81,26 @@ function resolveCategoryParamToId(rawValue: string | undefined, categories: Home
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; minAge?: string; maxAge?: string; mode?: string; library?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; minAge?: string; maxAge?: string; mode?: string; library?: string; lang?: string }>;
 }) {
   const params = await searchParams;
+  if (params.mode === 'reference' && !params.library) {
+    const lang = ['en','zh'].includes(params.lang || '') ? params.lang : 'ja';
+    redirect(`/?library=1&format=concept&lang=${lang}`);
+  }
   if (!params.library && params.q === undefined && params.category === undefined && params.minAge === undefined && params.maxAge === undefined) {
     const mode = params.mode === 'learn' || params.mode === 'reference' ? params.mode : 'discover';
-    return <KnowledgeHome key={mode} mode={mode} concepts={await publicConcepts(knowledgeDb)} />;
+    const [concepts, quizzes] = await Promise.all([
+      publicConcepts(knowledgeDb),
+      knowledgeDb.quiz.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 6, select: { id: true, imageUrl: true, targetAge: true, translations: { select: { locale: true, title: true, imageUrl: true } } } }),
+    ]);
+    const todayQuiz = await dailyQuiz(knowledgeDb, quizzes.map(q => q.id));
+    return <KnowledgeHome key={mode} mode={mode} concepts={concepts} quizzes={quizzes} dailyQuiz={todayQuiz} />;
   }
   const { env } = await getCloudflareContext({ async: true });
   const prisma = createPrisma(env);
-  const { q: searchQuery, category: activeCategory, minAge: minAgeParam, maxAge: maxAgeParam } = await searchParams;
+  const { q: rawSearchQuery, category: activeCategory, minAge: minAgeParam, maxAge: maxAgeParam } = params;
+  const searchQuery = rawSearchQuery?.normalize('NFKC').trim();
   const { userId: clerkId } = await auth();
 
   // ログイン中のユーザーがいればその設定・履歴を取得
@@ -447,6 +459,7 @@ export default async function Home({
       />
       <QuizClientWrapper
         initialQuizzes={quizzes}
+        concepts={summarizeConcepts(await publicConcepts(prisma))}
         categories={displayCategories}
         userBookmarks={userBookmarks}
         userHistories={userHistories}
