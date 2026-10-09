@@ -14,6 +14,14 @@
   --cue-lime: #d7b18e;
   --cue-radius: 4px;
   --cue-space: 8px;
+  --cue-peach-paper: #f8e5d7;
+  --cue-sage-paper: #e9eddf;
+  --cue-leaf: #3d6545;
+  --cue-water: #39647a;
+  --cue-sun: #86601e;
+  --cue-diagram-fill: #ce795e;
+  --cue-diagram-empty: #fff8e9;
+  --cue-diagram-line: #704d3b;
   --cue-display-font: "Bodoni 72", "Didot", "Georgia", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "SimSun", serif;
   --cue-feature-paper: #f1e5d7;
   --cue-lab-bg: #282724;
@@ -32,5 +40,10 @@
     --cue-accent: #e5ac8c;
     --cue-accent-soft: #45332a;
     --cue-feature-paper: #342c24;
+    --cue-peach-paper: #3e2d25;
+    --cue-sage-paper: #283329;
+    --cue-leaf: #b1d1a0;
+    --cue-water: #a5cede;
+    --cue-sun: #edc578;
   }
 }

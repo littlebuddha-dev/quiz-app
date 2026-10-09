@@ -16,7 +16,11 @@ import KnowledgeHome from './components/knowledge/KnowledgeHome';
 import QuizClientWrapper from './components/QuizClientWrapper';
 import { Quiz, StudyRecommendations, WeakCategoryInsight } from './types';
 import { calculateStreak } from '@/lib/streak';
-import { getAbsoluteUrl, getDefaultOgImageUrl } from '@/lib/metadata';
+import { getAbsoluteUrl, getDefaultOgImageUrl, getRootMetadata } from '@/lib/metadata';
+import type { Metadata } from 'next';
+import { getServerLocale } from '@/lib/locale-server';
+import { getSiteUrl } from '@/lib/site-config';
+import { homePageUrl, languageAlternates } from '@/lib/sitemap-pages';
 
 
 
@@ -77,11 +81,30 @@ function resolveCategoryParamToId(rawValue: string | undefined, categories: Home
   return matchedCategory?.id || rawValue;
 }
 
+type HomeSearchParams = { q?: string; category?: string; minAge?: string; maxAge?: string; mode?: string; library?: string; lang?: string; format?: string };
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<HomeSearchParams> }): Promise<Metadata> {
+  const params = await searchParams;
+  const locale = await getServerLocale();
+  const filtered = [params.q, params.category, params.minAge, params.maxAge].some(value => value !== undefined);
+  const section = params.library || filtered || params.mode === 'reference' ? 'library' : params.mode === 'learn' ? 'learn' : 'discover';
+  const urlForLocale = (lang: string) => homePageUrl(getSiteUrl(), section, lang);
+  const canonical = urlForLocale(locale);
+  const base = getRootMetadata(locale);
+  const title = section === 'learn' ? ({ja:'学ぶ',en:'Learn',zh:'学习'})[locale] : section === 'library' ? ({ja:'コンテンツライブラリ',en:'Content library',zh:'内容库'})[locale] : base.title;
+  return {
+    ...base, title,
+    alternates: { canonical, languages: languageAlternates(urlForLocale) },
+    openGraph: { ...base.openGraph, url: canonical },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
 // Server Component (async)
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; minAge?: string; maxAge?: string; mode?: string; library?: string; lang?: string }>;
+  searchParams: Promise<HomeSearchParams>;
 }) {
   const params = await searchParams;
   if (params.mode === 'reference' && !params.library) {

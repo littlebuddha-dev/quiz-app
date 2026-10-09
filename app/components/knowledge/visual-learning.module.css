@@ -1,0 +1,41 @@
+/* Hallmark · Cue Magazine · inherited tokens and typography · P4 H4 E4 S4 R5 V4
+ * Scientific diagrams stay code-native; editorial botanical art is generated. */
+.lab { padding: 30px; border-radius: var(--cue-radius); min-width: 0; }
+.lab h2 { font-family: var(--cue-display-font); font-size: clamp(24px, 2.2vw, 30px); line-height: 1.65; text-wrap: balance; margin-bottom: 12px; }
+.lab p { font-size: 14px; line-height: 1.9; }
+.fractions { background: var(--cue-peach-paper); }
+.comparison { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 10px; align-items: center; margin: 24px 0 30px; }
+.comparison figure { min-width: 0; text-align: center; }
+.fractionCircle { width: 100%; height: auto; overflow: visible; }
+.fractionCircle path { fill: var(--cue-diagram-empty); stroke: var(--cue-diagram-line); stroke-width: 1; }
+.fractionCircle path[data-filled=true] { fill: var(--cue-diagram-fill); }
+.fractionCircle circle { fill: none; stroke: var(--cue-diagram-line); stroke-width: 1.5; }
+.comparison figcaption { font-size: 12px; line-height: 1.6; margin-top: 8px; }
+.comparison strong { display: block; font: 32px/1.5 var(--cue-display-font); }
+.equals { font: 28px var(--cue-display-font); align-self: center; margin-bottom: 60px; }
+.rangeLabel { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; align-items: center; }
+.rangeLabel span { font: 24px var(--cue-display-font); }
+.range { display: block; width: 100%; accent-color: var(--cue-accent); height: 32px; margin-top: 8px; cursor: pointer; }
+.ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--cue-muted); }
+.result { display: block; background: var(--cue-surface); padding: 18px 20px; margin-top: 24px; border-left: 3px solid var(--cue-accent); }
+.result strong { display: block; font: 30px/1.4 var(--cue-display-font); font-variant-numeric: tabular-nums; }
+.result span { display: block; font-size: 13px; line-height: 1.8; margin-top: 8px; }
+.botany { background: var(--cue-sage-paper); }
+.plant { margin: 20px -10px; }
+.plant img { display: block; width: 100%; height: auto; border-radius: var(--cue-radius); }
+.ingredients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ingredients button { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-height: 80px; padding: 10px 6px; background: var(--cue-surface); border: 1px solid var(--cue-line); border-radius: var(--cue-radius); font: 13px/1.5 var(--cue-font); color: var(--cue-ink); }
+.ingredients button span { font: 24px/1.3 var(--cue-display-font); color: var(--cue-leaf); }
+.ingredients button[data-ingredient="0"] span { color: var(--cue-sun); }
+.ingredients button[data-ingredient="1"] span { color: var(--cue-water); }
+.ingredients button[aria-pressed=true] { border-color: var(--cue-leaf); box-shadow: inset 0 -3px var(--cue-leaf); }
+.ingredientDetail { margin-top: 22px; min-height: 155px; }
+.ingredientDetail h3 { font-family: var(--cue-display-font); font-size: 22px; line-height: 1.6; margin-bottom: 8px; color: var(--cue-leaf); text-wrap: balance; }
+.botanyResult { border-top: 1px solid var(--cue-line); padding-top: 16px; margin-top: 16px; }
+.note { display: block; font-size: 11px; line-height: 1.7; color: var(--cue-muted); margin-top: 12px; }
+.note a { text-decoration: underline; text-underline-offset: 3px; }
+.reveal { animation: reveal 180ms ease-out; }
+@keyframes reveal { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+@media (max-width: 900px) { .lab { padding: 22px; } .comparison { gap: 4px; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); } }
+@media (max-width: 375px) { .lab { padding: 20px 16px; } .lab h2 { font-size: 23px; } .comparison figcaption { font-size: 11px; } .ingredients button { font-size: 12px; } }

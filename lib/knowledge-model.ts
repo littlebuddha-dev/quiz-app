@@ -1,19 +1,30 @@
 import { concepts, conceptSource, type Localized } from './concepts';
+import { additionalConcepts, starterLearning } from './learning-seeds';
 export const LOCALES = ['ja', 'en', 'zh'] as const;
 export const DOMAINS = ['space', 'life', 'human', 'society', 'math', 'language', 'matter', 'technology', 'art', 'earth'] as const;
+export type LearningDesign = {
+  objective: Localized;
+  example: Localized;
+  misconception: Localized;
+  transfer: Localized;
+  answerExplanations: Localized[];
+};
 export type KnowledgeConcept = (typeof concepts)[number] & {
   domain: string;
   sortOrder: number;
   featured: boolean;
   hook: Localized;
-  sources: { label: string; url: string }[];
+  sources: { label: string; url: string; evidence?: string }[];
+  learning?: LearningDesign;
   relatedSlugs: string[];
   prerequisiteSlugs: string[];
   quizIds: string[];
   imageUrl: string;
+  imageAlt?: Localized;
+  imageCaption?: Localized;
   videoUrl: string;
   audioUrl: string;
-  simulation: 'none' | 'gravity';
+  simulation: 'none' | 'gravity' | 'fractions' | 'photosynthesis';
 };
 export type Revision = { version: number; at: string; action: string; actor: string; draft: KnowledgeConcept };
 export type ConceptRecord = {
@@ -25,6 +36,7 @@ export type ConceptRecord = {
   history: Revision[];
 };
 export const emptyLocalized = (): Localized => ({ ja: '', en: '', zh: '' });
+export const blankLearning = (): LearningDesign => ({ objective: emptyLocalized(), example: emptyLocalized(), misconception: emptyLocalized(), transfer: emptyLocalized(), answerExplanations: Array.from({ length: 3 }, emptyLocalized) });
 export function blankConcept(): KnowledgeConcept {
   return { slug: '', title: emptyLocalized(), summary: emptyLocalized(), hook: emptyLocalized(),
     levels: Array.from({ length: 4 }, emptyLocalized), formula: '', question: emptyLocalized(),
@@ -32,14 +44,15 @@ export function blankConcept(): KnowledgeConcept {
     featured: false, sources: [], relatedSlugs: [], prerequisiteSlugs: [], quizIds: [],
     imageUrl: '', videoUrl: '', audioUrl: '', simulation: 'none' };
 }
-export const seedConcepts: KnowledgeConcept[] = concepts.map((c, i) => ({
+export const seedConcepts: KnowledgeConcept[] = [...concepts.map((c, i): KnowledgeConcept => ({
   ...c, domain: 'space', sortOrder: [1, 0, 2][i], featured: i === 0,
   hook: i === 0 ? { ja: 'もし地球の質量が、2倍になったら？', en: 'What if Earth had twice the mass?', zh: '如果地球的质量变成两倍呢？' } : c.title,
-  sources: [{ label: 'NASA · Gravity & Mechanics', url: conceptSource }],
+  sources: [{ label: 'NASA · Gravity & Mechanics', url: conceptSource, evidence: 'Newtonian gravity scales with both masses and inversely with squared center-to-center distance. Weight depends on local gravity; mass is distinct from weight. For circular orbits with negligible satellite mass, speed is sqrt(GM/r). The model assumes spherical bodies and weak gravitational fields.' }],
+  learning: starterLearning[c.slug],
   relatedSlugs: concepts.filter(other => other.slug !== c.slug).map(other => other.slug),
   prerequisiteSlugs: i === 0 ? ['mass'] : i === 2 ? ['gravity'] : [], quizIds: [],
   imageUrl: '', videoUrl: '', audioUrl: '', simulation: 'gravity',
-}));
+})), ...additionalConcepts];
 export function seedRecord(draft: KnowledgeConcept): ConceptRecord {
   return { version: 0, draft, published: draft, archived: false, updatedAt: '', history: [] };
 }
@@ -72,10 +85,19 @@ export function validateConcept(value: unknown, publishing = false): string[] {
   }
   if (!Number.isInteger(c.correct) || c.correct < 0 || c.correct > 2) errors.push('correct');
   string(c.formula, 'formula', false, 1000);
+  for (const key of ['imageAlt', 'imageCaption'] as const) if (c[key] !== undefined) localized(c[key], key, publishing && !!c.imageUrl);
+  if (c.learning !== undefined) {
+    if (!c.learning || typeof c.learning !== 'object') errors.push('learning');
+    else {
+      for (const key of ['objective', 'example', 'misconception', 'transfer'] as const) localized(c.learning[key], `learning.${key}`);
+      if (!Array.isArray(c.learning.answerExplanations) || c.learning.answerExplanations.length !== 3) errors.push('learning.answerExplanations');
+      else c.learning.answerExplanations.forEach((v, i) => localized(v, `learning.answerExplanations.${i}`));
+    }
+  }
   if (!DOMAINS.includes(c.domain as typeof DOMAINS[number])) errors.push('domain');
   if (!Number.isInteger(c.sortOrder) || Math.abs(c.sortOrder) > 100000) errors.push('sortOrder');
   if (typeof c.featured !== 'boolean') errors.push('featured');
-  if (!['none', 'gravity'].includes(c.simulation)) errors.push('simulation');
+  if (!['none', 'gravity', 'fractions', 'photosynthesis'].includes(c.simulation)) errors.push('simulation');
   for (const key of ['imageUrl', 'videoUrl', 'audioUrl'] as const) {
     string(c[key], key, false, 2048);
     if (typeof c[key] === 'string' && !safeMediaUrl(c[key])) errors.push(key);
@@ -84,6 +106,7 @@ export function validateConcept(value: unknown, publishing = false): string[] {
   else c.sources.forEach((s, i) => {
     string(s?.label, `sources.${i}.label`, true, 300);
     string(s?.url, `sources.${i}.url`, true, 2048);
+    if (s?.evidence !== undefined) string(s.evidence, `sources.${i}.evidence`, false, 6000);
     if (typeof s?.url !== 'string' || !s.url.startsWith('https://') || !safeMediaUrl(s.url)) errors.push(`sources.${i}.url`);
   });
   for (const key of ['relatedSlugs', 'prerequisiteSlugs', 'quizIds'] as const) {

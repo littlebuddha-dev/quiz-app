@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Path: app/api/admin/quiz/generate-image/route.ts
 // Title: Deferred Quiz Image Generator API
-// Purpose: Generates educational images for existing quizzes using nanobanana (gemini-3.1-flash-image).
+// Purpose: Generates educational images for existing quizzes using Nano Banana 2.1.
 
 import { OPENAI_BALANCED_TEXT_MODEL } from '@/lib/ai-models';
 import { NextRequest, NextResponse } from 'next/server';

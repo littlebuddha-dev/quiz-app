@@ -17,7 +17,7 @@ export interface AIModel {
 export const GEMINI_PRIMARY_TEXT_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_TEXT_MODEL = "gemini-3.6-flash";
 export const GEMINI_FALLBACK_LITE_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image";
+export const GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1";
 
 export const OPENAI_PRIMARY_TEXT_MODEL = "gpt-6-astra";
 export const OPENAI_BALANCED_TEXT_MODEL = "gpt-5.6-terra";
@@ -29,7 +29,7 @@ export const AI_MODELS: AIModel[] = [
   {
     id: "hybrid-gemini38-flash",
     name: "Gemini 3.8 Flash (最新・高精度)",
-    description: "Gemini 3.8 Flash と Nano Banana 2 を使用。日本語・英語・简体中文のクイズ生成と画像確認に対応します。",
+    description: "Gemini 3.8 Flash と Nano Banana 2.1 を使用。日本語・英語・简体中文のクイズ生成と画像確認に対応します。",
     provider: "gemini",
     plannerId: GEMINI_PRIMARY_TEXT_MODEL,
     generatorId: GEMINI_PRIMARY_TEXT_MODEL,

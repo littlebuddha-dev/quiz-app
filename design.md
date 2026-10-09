@@ -76,3 +76,16 @@ Intentional implementation differences retain the actual quiz artwork, the exist
 The concept's decorative mountain and extra English caption are omitted; no new content claims were introduced.
 Checked Japanese, English and Simplified Chinese, widths 320/375/414/768/1003, search and simulation pause.
 Native font rendering on other operating systems remains a follow-up.
+
+## Vivid educational content (2026-10-07)
+
+Keep the warm paper, serif headlines and existing reader/navigation. Use subject-specific editorial imagery, peach mathematical experiments and sage botanical explanations. Colored learning goals and practice sections establish a reading rhythm. The fraction comparison uses exact code-native sectors with a fixed whole, never a generated image for quantitative claims. Photosynthesis uses generated botanical art with localized, selectable explanations. Motion is a short explanation reveal, disabled for reduced motion. Shared colors remain in `tokens.css` and new experimental styling in `visual-learning.module.css`.
+
+The generated fraction concept supplied the paired diagrams, peach experiment surface and open two-column reader. Intentional differences retain the real header, sharing, source links, learning objective, original title and quiz. The slider uses the mathematically correct 3/6/9/12 total divisions. No invented navigation, sources or practice questions from the design mockup are used. Artwork provenance and the production prompt are in [Content art direction](doc/CONTENT_ART.md).
+
+[Done] Visual fraction comparison, illustrated photosynthesis module, localized controls, mobile layout and shared reader accents.
+[Next] Curate matching illustrations and meaningful interactions for additional subjects in Concept Studio.
+[Later] Expand the reusable experiment library as new learning needs emerge.
+
+### Visitor wayfinding — 2026-10-07
+Place the reading/quiz choices before the large feature. Use action labels that name the destination. Keep learning catalogs ahead of secondary discovery on Learn, and keep feature selection independent of catalog filters. Reader pages offer explicit experiment/read/practice anchors with fixed-header offsets; prerequisite links precede the content and sharing follows it. Reading progress identifies the actual next title, and completion clearly refers to the current title. On phones, quiz filters are optional disclosures with an active-state label and reset action. A quiz offers direct access to its question before ancillary sharing and related material. Preserve the warm editorial palette and all three languages.

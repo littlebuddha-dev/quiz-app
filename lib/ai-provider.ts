@@ -5,6 +5,7 @@ import {
   type InlineImageData,
 } from './nanobanana';
 import { GEMINI_IMAGE_MODEL, OPENAI_IMAGE_MODEL, normalizeModelId } from './ai-models';
+import { generateNanobananaInteraction } from './nanobanana-interactions';
 
 export type AIProviderName = 'gemini' | 'openai';
 
@@ -287,10 +288,14 @@ async function generateGeminiImage(params: GenerateImageParams): Promise<InlineI
     });
   }
 
+  const model = normalizeModelId(params.model || getDefaultImageModel('gemini'));
+  if (model === 'gemini-nano-banana-2.1') {
+    return generateNanobananaInteraction(apiKey, model, params.prompt, params.sourceImage);
+  }
   const ai = new GoogleGenAI({ apiKey });
   return params.sourceImage
-    ? editNanobananaImage(ai, params.sourceImage, params.prompt, normalizeModelId(params.model || getDefaultImageModel('gemini')))
-    : generateNanobananaImage(ai, params.prompt, normalizeModelId(params.model || getDefaultImageModel('gemini')));
+    ? editNanobananaImage(ai, params.sourceImage, params.prompt, model)
+    : generateNanobananaImage(ai, params.prompt, model);
 }
 
 export async function generateAIImage(params: GenerateImageParams): Promise<InlineImageData | null> {

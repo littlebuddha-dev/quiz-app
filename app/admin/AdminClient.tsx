@@ -1583,8 +1583,8 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 3. **出力フェーズ**: 生成された画像の下に、決定しておいた「テキスト情報」を出力します。
 
 ## 2. 画像生成の制約事項
-* **アスペクト比**: 8k解像度（横型 16:9）。
-* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 nanobanana2スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
+* **解像度・アスペクト比**: 4K解像度（横型 16:9）。
+* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 Nano Banana 2.1スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
 * **言語**: 画像内のテキストは、指定がない限り「日本語」で作成してください。
 * **文字の配置**: 文字は最小限にしてください。問題文は短い補助としてだけ配置し、イラスト自体が主役になること。
 * **文字数制限**: 画像に重ねる文字は必ず「2〜3行以内」かつ「できるだけ短く」。画面の大半はイラストに使ってください。
@@ -1596,12 +1596,12 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 * **形式**: 穴埋め、記述、整序など。
 * **重要**: イラストと問題文を見ただけで答えるのに必要な情報が全て含まれていること。`;
                             navigator.clipboard.writeText(prompt);
-                            alert('Gemini3 (nanobanana2) 用の高品位プロンプトをクリップボードにコピーしました！');
+                            alert('Nano Banana 2.1 用の高品位プロンプトをクリップボードにコピーしました！');
                           }}
                           className="text-[11px] font-bold text-indigo-500 hover:text-indigo-600 underline flex items-center gap-1.5 mt-2 transition-colors"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                          nanobanana2 高品位画像プロンプトをコピー
+                          Nano Banana 2.1 高品位画像プロンプトをコピー
                         </button>
                       </div>
                     </div>
@@ -1994,8 +1994,8 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 3. **出力フェーズ**: 生成された画像の下に、決定しておいた「テキスト情報」を出力します。
 
 ## 2. 画像生成の制約事項
-* **アスペクト比**: 8k解像度（横型 16:9）。
-* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 nanobanana2スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
+* **解像度・アスペクト比**: 4K解像度（横型 16:9）。
+* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 Nano Banana 2.1スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
 * **言語**: 画像内のテキストは、必ず「\${activeTab === 'ja' ? '日本語' : activeTab === 'en' ? '英語' : '中国語'}」で作成してください。
 * **文字の配置**: 文字は最小限にしてください。問題文は短い補助としてだけ配置し、イラスト自体が主役になること。
 * **文字数制限**: 画像に重ねる文字は必ず「2〜3行以内」かつ「できるだけ短く」。画面の大半はイラストに使ってください。
@@ -2007,12 +2007,12 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 * **形式**: 穴埋め、記述、整序など。
 * **重要**: イラストと問題文を見ただけで答えるのに必要な情報が全て含まれていること。`;
                             navigator.clipboard.writeText(prompt);
-                            alert('Gemini3 (nanobanana2) 用の高品位プロンプトをクリップボードにコピーしました！');
+                            alert('Nano Banana 2.1 用の高品位プロンプトをクリップボードにコピーしました！');
                           }}
                           className="text-[11px] font-bold text-indigo-500 hover:text-indigo-600 underline flex items-center gap-1.5 mt-2 transition-colors"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                          nanobanana2 高品位画像プロンプトをコピー
+                          Nano Banana 2.1 高品位画像プロンプトをコピー
                         </button>
                       </div>
                     </div>
@@ -2135,8 +2135,8 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 3. **出力フェーズ**: 生成された画像の下に、決定しておいた「テキスト情報」を出力します。
 
 ## 2. 画像生成の制約事項
-* **アスペクト比**: 8k解像度（横型 16:9）。
-* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 nanobanana2スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
+* **解像度・アスペクト比**: 4K解像度（横型 16:9）。
+* **デザイン**: 低年齢向けは子供がワクワクする「絵本や児童書の挿絵風」イラスト。高学年から高校生は上質な科学教材や教育図解のような詳細なイラストまたはフォトリアルな写真。ディティールは詳細に描くこと。 Nano Banana 2.1スタイル、高品位、極めて詳細なディティール、傑作、色鮮やかで学習意欲を高める魅力的な構図。
 * **言語**: 画像内のテキストは、必ず「\${activeTab === 'ja' ? '日本語' : activeTab === 'en' ? '英語' : '中国語'}」で作成してください。
 * **文字の配置**: 文字は最小限にしてください。問題文は短い補助としてだけ配置し、イラスト自体が主役になること。
 * **文字数制限**: 画像に重ねる文字は必ず「2〜3行以内」かつ「できるだけ短く」。画面の大半はイラストに使ってください。
@@ -2148,12 +2148,12 @@ export default function AdminClient({ initialQuizzes, categories, userStatus, in
 * **形式**: 穴埋め、記述、整序など。
 * **重要**: イラストと問題文を見ただけで答えるのに必要な情報が全て含まれていること。`;
                             navigator.clipboard.writeText(prompt);
-                            alert('Gemini3 (nanobanana2) 用の高品位プロンプトをクリップボードにコピーしました！');
+                            alert('Nano Banana 2.1 用の高品位プロンプトをクリップボードにコピーしました！');
                           }}
                           className="text-[11px] font-bold text-indigo-500 hover:text-indigo-600 underline flex items-center gap-1.5 mt-2 transition-colors"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                          nanobanana2 高品位画像プロンプトをコピー
+                          Nano Banana 2.1 高品位画像プロンプトをコピー
                         </button>
                       </div>
                     </div>

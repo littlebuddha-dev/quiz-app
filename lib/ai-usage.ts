@@ -12,10 +12,11 @@ export async function logApiUsage(prisma: PrismaClient, data: {
   modelId: string,
   promptTokens: number,
   candidateTokens: number,
+  estimatedCost?: number,
   purpose?: string
 }) {
   try {
-    const estimatedCost = calculateEstimatedCost(data.modelId, data.promptTokens, data.candidateTokens);
+    const estimatedCost = data.estimatedCost !== undefined && Number.isFinite(data.estimatedCost) && data.estimatedCost >= 0 ? data.estimatedCost : calculateEstimatedCost(data.modelId, data.promptTokens, data.candidateTokens);
     
     await prisma.apiUsage.create({
       data: {

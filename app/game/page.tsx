@@ -5,6 +5,17 @@ import GameClientWrapper from './GameClientWrapper';
 import { Locale, Quiz, QuizVisualMode } from '../types';
 import { parseQuizVisualData } from '@/lib/quiz-translation-visual';
 
+import { getServerLocale } from '@/lib/locale-server';
+import { getLocalizedPageMetadata } from '@/lib/metadata';
+
+export async function generateMetadata() {
+  return getLocalizedPageMetadata(await getServerLocale(), {
+    ja: { title: 'タイムアタック', description: '時間内にクイズへ挑戦し、楽しみながら知識を確かめよう。' },
+    en: { title: 'Time attack', description: 'Challenge yourself with timed quizzes and explore what you know.' },
+    zh: { title: '限时挑战', description: '挑战限时测验，在乐趣中检验你的知识。' },
+  }, '/game');
+}
+
 export const revalidate = 0; // ゲーム画面は最新の状態が必要なため動的だが、force-dynamicよりは柔軟
 
 type RawQuizTranslation = {

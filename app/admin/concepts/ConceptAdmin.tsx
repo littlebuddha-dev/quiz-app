@@ -7,6 +7,10 @@ import type { Locale } from '@/app/types';
 import { blankConcept, DOMAINS, LOCALES, publicationIssues, validateConcept, type ConceptRecord, type KnowledgeConcept } from '@/lib/knowledge-model';
 import type { SaveCommand } from '@/lib/knowledge-store';
 import styles from './studio.module.css';
+import AuthoringPanel from './AuthoringPanel';
+import LearningEditor from './LearningEditor';
+import VisualPanel from './VisualPanel';
+import { conceptQuality } from '@/lib/concept-quality';
 
 type QuizOption = { id: string; translations: { locale: string; title: string }[] };
 type Section = 'content' | 'media' | 'links' | 'publish';
@@ -49,7 +53,7 @@ export default function ConceptAdmin({ initialRecords }: { initialRecords: Conce
   };
   function issueLabel(issue: string): string {
     const [key, part, lang] = issue.split('.');
-    const names: Record<string,string> = {slug:t('URL名','URL slug','URL名称'),title:t('Concept名','Concept name','概念名称'),summary:t('概要','Summary','概要'),hook:t('Discoverの問い','Discovery question','发现页问题'),question:t('問題文','Question','题目'),levels:t('段階別の説明','Explanation depth','分层解释'),answers:t('選択肢（重複不可）','Answer options (must be distinct)','选项（不可重复）'),sources:t('出典名とHTTPS URL','Source name and HTTPS URL','来源名称与HTTPS URL'),quizIds:t('クイズの紐付け','Quiz links','测验关联'),prerequisites:t('前提知識の公開状態・循環','Prerequisite publication / cycle','前置知识发布状态与循环'),relations:t('関連Conceptの存在','Related concept availability','相关概念是否存在'),relatedSlugs:t('関連Concept','Related concepts','相关概念'),prerequisiteSlugs:t('前提知識','Prerequisites','前置知识'),imageUrl:t('画像URL','Image URL','图片URL'),videoUrl:t('動画URL','Video URL','视频URL'),audioUrl:t('音声URL','Audio URL','音频URL'),correct:t('正解番号','Correct option','正确选项'),domain:t('分野','Domain','领域'),sortOrder:t('表示順','Order','排序'),formula:t('数式','Formula','公式')};
+    const names: Record<string,string> = {learning:t('学習設計（3言語の目標・具体例・誤解・応用・選択肢解説）','Learning design (goals, examples, misconceptions, transfer and answer explanations in all languages)','教学设计（三种语言的目标、实例、误解、迁移与选项解释）'),slug:t('URL名','URL slug','URL名称'),title:t('Concept名','Concept name','概念名称'),summary:t('概要','Summary','概要'),hook:t('Discoverの問い','Discovery question','发现页问题'),question:t('問題文','Question','题目'),levels:t('段階別の説明','Explanation depth','分层解释'),answers:t('選択肢（重複不可）','Answer options (must be distinct)','选项（不可重复）'),sources:t('出典名とHTTPS URL','Source name and HTTPS URL','来源名称与HTTPS URL'),quizIds:t('クイズの紐付け','Quiz links','测验关联'),prerequisites:t('前提知識の公開状態・循環','Prerequisite publication / cycle','前置知识发布状态与循环'),relations:t('関連Conceptの存在','Related concept availability','相关概念是否存在'),relatedSlugs:t('関連Concept','Related concepts','相关概念'),prerequisiteSlugs:t('前提知識','Prerequisites','前置知识'),imageAlt:t('画像の代替テキスト','Image alt text','图片替代文本'),imageCaption:t('画像キャプション','Image caption','图片说明'),imageUrl:t('画像URL','Image URL','图片URL'),videoUrl:t('動画URL','Video URL','视频URL'),audioUrl:t('音声URL','Audio URL','音频URL'),correct:t('正解番号','Correct option','正确选项'),domain:t('分野','Domain','领域'),sortOrder:t('表示順','Order','排序'),formula:t('数式','Formula','公式')};
     const suffix = LOCALES.includes(part as Locale) ? part : lang && LOCALES.includes(lang as Locale) ? `${Number(part)+1} / ${lang}` : /^\d+$/.test(part??'') ? String(Number(part)+1) : issue.includes(':') ? issue.split(':')[1] : '';
     return (names[key] ?? issue) + (suffix ? ` · ${suffix}` : '');
   }
@@ -100,21 +104,13 @@ export default function ConceptAdmin({ initialRecords }: { initialRecords: Conce
       setImports(incoming);
     } catch (e) { setError(e instanceof Error ? e.message : explain('BAD_JSON')); }
   }
-  async function generate() {
-    setBusy(true); setError('');
-    try {
-      const { concept } = await request<{ concept: KnowledgeConcept }>('/api/admin/concepts/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draft }) });
-      patch(concept); setMessage(t('AIの提案を入力欄に反映しました。保存・公開前に出典と内容を確認してください。','AI suggestions applied. Review sources and content before saving or publishing.','AI建议已填入，请在保存或发布前核查来源与内容。'));
-    } catch (e) { setError(e instanceof Error ? e.message : explain('SERVER_ERROR')); }
-    finally { setBusy(false); }
-  }
   async function uploadImage(file?: File) {
     if (!file) return;
     setBusy(true); setError('');
     try {
       const body = new FormData(); body.set('file', file);
       const result = await request<{imageUrl:string}>('/api/admin/concepts/upload', {method:'POST',body});
-      patch({imageUrl:result.imageUrl});
+      patch({imageUrl:result.imageUrl,imageAlt:undefined,imageCaption:undefined});
       setMessage(t('画像をアップロードしました。下書きを保存してください。','Image uploaded. Save the draft to keep the link.','图片已上传，请保存草稿。'));
     } catch(e) { setError(e instanceof Error ? e.message : explain('SERVER_ERROR')); }
     finally { setBusy(false); }
@@ -148,20 +144,24 @@ export default function ConceptAdmin({ initialRecords }: { initialRecords: Conce
         {section==='content'?<>
           <div className={styles.two}><label>{t('URL名（保存後は変更不可）','URL slug (fixed after save)','URL名称（保存后不可更改）')}<input value={draft.slug} disabled={!!selected} placeholder="e.g. photosynthesis" onChange={e=>patch({slug:e.target.value})}/></label><label>{t('編集する言語','Content language','编辑语言')}<select value={contentLocale} onChange={e=>setContentLocale(e.target.value as Locale)}><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option></select></label></div>
           {localizedField('title',t('Concept名','Concept name','概念名称'))}{localizedField('summary',t('概要','Summary','概要'),true)}{localizedField('hook',t('Discoverで見せる問い','Discovery question','发现页的问题'))}
-          <div className={styles.ai}><p>{t('日本語の名前・概要・出典を入力してからAIで3言語の本文を下書きできます。出典URLの本文はAIに取得させていません。未保存の本文・問題欄は提案に置き換わります。','Enter a Japanese name, summary and sources, then draft content in three languages with AI. Source URLs are not fetched. Suggestions replace the unsaved content and check fields.','输入日文名称、概要与来源后，可用AI起草三种语言的内容，AI不会读取来源URL的正文。建议将替换未保存的正文与题目。')}</p><button disabled={!draft.title.ja.trim()||!draft.summary.ja.trim()||!draft.sources.length} onClick={generate}>{t('AIで本文・翻訳を提案','Draft & translate with AI','AI起草与翻译')}</button></div>
+          <AuthoringPanel key={draft.slug} draft={draft} locale={locale} busy={busy} onBusy={setBusy} onApply={patch}/>
           {draft.levels.map((level,i)=><label key={i}>{[t('直感的に理解する','Simple','直观理解'),t('標準的な説明','Standard','标准解释'),t('発展的な説明','Advanced','进阶解释'),t('専門的な説明','Expert','专业解释')][i]}<textarea rows={5} value={level[contentLocale]} onChange={e=>patch({levels:draft.levels.map((v,j)=>i===j?{...v,[contentLocale]:e.target.value}:v)})}/></label>)}
           <label>{t('数式（任意）','Formula (optional)','公式（可选）')}<input value={draft.formula} onChange={e=>patch({formula:e.target.value})}/></label>
+          <LearningEditor value={draft.learning} locale={contentLocale} uiLocale={locale} onChange={learning => patch({learning})}/>
           <h3>{t('理解を確かめる問題','Knowledge check','理解检查')}</h3>{localizedField('question',t('問題文','Question','题目'),true)}
           {draft.answers.map((a,i)=><label key={i}>{t('選択肢','Answer option','选项')} {i+1}<input value={a[contentLocale]} onChange={e=>patch({answers:draft.answers.map((v,j)=>i===j?{...v,[contentLocale]:e.target.value}:v)})}/></label>)}<label>{t('正解','Correct answer','正确答案')}<select value={draft.correct} onChange={e=>patch({correct:Number(e.target.value)})}>{draft.answers.map((_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>
         </>:null}
         {section==='media'?<>
-          <label>{t('画像URL','Image URL','图片URL')}<input value={draft.imageUrl} placeholder="https://…" onChange={e=>patch({imageUrl:e.target.value})}/></label>
+          <VisualPanel key={draft.slug} draft={draft} locale={locale} busy={busy} onBusy={setBusy} onApply={patch}/>
+          <label>{t('画像URL','Image URL','图片URL')}<input value={draft.imageUrl} placeholder="https://…" onChange={e=>patch({imageUrl:e.target.value,imageAlt:undefined,imageCaption:undefined})}/></label>
           <label>{t('画像をアップロード（PNG・JPEG・WebP、8MB以下）','Upload image (PNG, JPEG, WebP; up to 8MB)','上传图片（PNG、JPEG、WebP，8MB以内）')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{void uploadImage(e.target.files?.[0]);e.target.value='';}}/></label>
+          <label>{t('画像説明の編集言語','Image description language','图片说明语言')}<select value={contentLocale} onChange={e=>setContentLocale(e.target.value as Locale)}>{LOCALES.map(l=><option key={l}>{l}</option>)}</select></label>
+          {(['imageAlt','imageCaption'] as const).map(key=><label key={key}>{key==='imageAlt'?t('代替テキスト','Alt text','替代文本'):t('キャプション','Caption','图片说明')} · {contentLocale}<textarea maxLength={1000} value={draft[key]?.[contentLocale]??''} onChange={e=>patch({[key]:{ja:'',en:'',zh:'',...draft[key],[contentLocale]:e.target.value}})}/></label>)}
           <label>{t('動画URL（外部プレイヤーへ）','Video URL (opens external player)','视频URL（打开外部播放器）')}<input value={draft.videoUrl} placeholder="https://…" onChange={e=>patch({videoUrl:e.target.value})}/></label>
           <label>{t('音声URL（MP3など）','Audio URL (e.g. MP3)','音频URL（如MP3）')}<input value={draft.audioUrl} placeholder="https://…" onChange={e=>patch({audioUrl:e.target.value})}/></label>
-          <label>{t('シミュレーション','Simulation','模拟实验')}<select value={draft.simulation} onChange={e=>patch({simulation:e.target.value as KnowledgeConcept['simulation']})}><option value="none">{t('なし','None','无')}</option><option value="gravity">{t('重力・円軌道','Gravity & circular orbits','引力与圆轨道')}</option></select></label>
+          <label>{t('実験・図解','Experiments & diagrams','实验与图解')}<select value={draft.simulation} onChange={e=>patch({simulation:e.target.value as KnowledgeConcept['simulation']})}><option value="none">{t('なし','None','无')}</option><option value="gravity">{t('重力・円軌道','Gravity & circular orbits','引力与圆轨道')}</option><option value="fractions">{t('同じ大きさの分数','Equivalent fractions','等值分数')}</option><option value="photosynthesis">{t('光合成の図解','Photosynthesis diagram','光合作用图解')}</option></select></label>
           <h3>{t('出典・参考文献','Sources & references','来源与参考文献')}</h3><p>{t('公開には少なくとも1件の出典と、全3言語の内容確認が必要です。','Publication requires at least one source and review of all three languages.','发布至少需要一个来源，并核查三种语言。')}</p>
-          {draft.sources.map((s,i)=><div className={styles.source} key={i}><label>{t('出典名','Source name','来源名称')}<input value={s.label} onChange={e=>patch({sources:draft.sources.map((v,j)=>i===j?{...v,label:e.target.value}:v)})}/></label><label>HTTPS URL<input value={s.url} onChange={e=>patch({sources:draft.sources.map((v,j)=>i===j?{...v,url:e.target.value}:v)})}/></label><button onClick={()=>patch({sources:draft.sources.filter((_,j)=>i!==j)})}>{t('除く','Remove','移除')}</button></div>)}<button disabled={draft.sources.length>=20} onClick={()=>patch({sources:[...draft.sources,{label:'',url:''}]})}>{t('出典を追加','Add source','添加来源')}</button>
+          {draft.sources.map((s,i)=><div className={styles.source} key={i}><label>{t('出典名','Source name','来源名称')}<input value={s.label} onChange={e=>patch({sources:draft.sources.map((v,j)=>i===j?{...v,label:e.target.value}:v)})}/></label><label>HTTPS URL<input value={s.url} onChange={e=>patch({sources:draft.sources.map((v,j)=>i===j?{...v,url:e.target.value}:v)})}/></label><button onClick={()=>patch({sources:draft.sources.filter((_,j)=>i!==j)})}>{t('除く','Remove','移除')}</button><label className={styles.evidence}>{t('根拠メモ（AI制作に使用。出典の要点を自分の言葉で、条件・数値も記載）','Evidence notes (used by AI; paraphrase the source, including conditions and values)','依据笔记（供AI使用；用自己的话总结来源，注明条件与数值）')}<textarea maxLength={6000} value={s.evidence ?? ''} onChange={e=>patch({sources:draft.sources.map((v,j)=>i===j?{...v,evidence:e.target.value}:v)})}/></label></div>)}<button disabled={draft.sources.length>=20} onClick={()=>patch({sources:[...draft.sources,{label:'',url:''}]})}>{t('出典を追加','Add source','添加来源')}</button>
         </>:null}
         {section==='links'?<>
           <div className={styles.two}><label>{t('分野','Domain','领域')}<select value={draft.domain} onChange={e=>patch({domain:e.target.value})}>{DOMAINS.map((d,i)=><option key={d} value={d}>{domainNames[locale][i]}</option>)}</select></label><label>{t('学習・表示順（小さい順）','Learning order (ascending)','学习与显示顺序（升序）')}<input type="number" value={draft.sortOrder} onChange={e=>patch({sortOrder:Number(e.target.value)})}/></label></div>
@@ -174,6 +174,7 @@ export default function ConceptAdmin({ initialRecords }: { initialRecords: Conce
         {section==='publish'?<>
           <h3>{t('公開前チェック','Publication checks','发布检查')}</h3><p>{t('下書き保存では公開内容は変わりません。公開ボタンで現在の内容を反映します。','Saving a draft leaves the published version unchanged. Publish applies the current content.','保存草稿不会改变公开版本。发布按钮将应用当前内容。')}</p>
           {issues.length?<div className={styles.validation}><p>{t('修正が必要な項目','Fields to complete','需要完善的字段')}</p><ul>{issues.map(issue=><li key={issue}>{issueLabel(issue)}</li>)}</ul></div>:<p className={styles.notice}>{t('必須項目が揃っています。内容と出典を確認してください。','Required fields are complete. Review content and sources.','必填字段已完整，请核查内容与来源。')}</p>}
+          {conceptQuality(draft).map(note=><p key={note.code}>{note.message[locale]}</p>)}
           <label className={styles.check}><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>{t('3言語の説明・正解・出典・メディアの権利を確認しました。','I reviewed all three languages, answers, sources and media rights.','已核查三种语言、答案、来源与媒体使用权。')}</label>
           <div className={styles.actions}><button className={styles.primary} disabled={!selected||issues.length>0||!reviewed} onClick={()=>save('publish')}>{t('公開する','Publish','发布')}</button><button disabled={!selected?.published||dirty} onClick={()=>save('unpublish')}>{t('非公開にする','Unpublish','取消发布')}</button><button disabled={!selected||dirty||selected.archived} onClick={()=>save('archive')}>{t('アーカイブ','Archive','归档')}</button></div>
           {selected?.archived?<p>{t('下書き保存でアーカイブから戻せます。公開状態には戻りません。','Save draft to restore from archive. It remains unpublished.','保存草稿即可取消归档，仍保持未发布状态。')}</p>:null}

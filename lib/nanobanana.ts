@@ -3,11 +3,11 @@
 // Title: Nanobanana Image Generation Helper
 // Purpose: Wraps Google Gen AI SDK for educational quiz image generation and editing.
 
-import { GEMINI_IMAGE_MODEL } from './ai-models';
 import { GoogleGenAI } from '@google/genai';
 import { readImageUrlAsBase64 } from './image-storage';
 
-export const NANOBANANA_MODEL = GEMINI_IMAGE_MODEL;
+// Legacy SDK transport. Nano Banana 2.1 is routed through Interactions by ai-provider.
+export const NANOBANANA_MODEL = 'gemini-3.1-flash-image';
 
 export type InlineImageData = {
   data: string;

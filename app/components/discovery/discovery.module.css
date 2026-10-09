@@ -23,3 +23,9 @@
 .phrase{display:inline-block;max-width:100%;vertical-align:top;text-wrap:balance}
 
 .journey progress{appearance:none;border:0;background:var(--cue-line);border-radius:2px;overflow:hidden}.journey progress::-webkit-progress-bar{background:var(--cue-line)}.journey progress::-webkit-progress-value{background:var(--cue-solid-accent)}.journey progress::-moz-progress-bar{background:var(--cue-solid-accent)}
+
+.readingSlot{margin-block:32px}
+.completion{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--cue-line);font-size:13px}
+.completion button{min-height:44px;padding:10px 16px;border:1px solid var(--cue-line);border-radius:4px;color:var(--cue-accent)}
+.completion button:disabled{opacity:.65}
+.completion button:focus-visible{outline:2px solid var(--cue-accent);outline-offset:4px}

@@ -22,3 +22,16 @@ export function readingJourney(catalog: KnowledgeConcept[], progress: ReadingPro
   const last = ordered.find(c => c.slug === progress.last && !completed.has(c.slug));
   return { completed: ordered.filter(c => completed.has(c.slug)).length, next: last ?? ordered.find(c => !completed.has(c.slug)) };
 }
+export function nextConcept(catalog: KnowledgeConcept[], completedSlugs: string[], currentSlug: string) {
+  const ordered = learningOrder(catalog);
+  const current = ordered.find(c => c.slug === currentSlug);
+  const completed = new Set([...completedSlugs, currentSlug]);
+  const unread = ordered.filter(c => !completed.has(c.slug));
+  if (!current) return unread[0];
+  const ready = unread.filter(c => c.prerequisiteSlugs.every(slug => completed.has(slug)));
+  return unread.find(c => current.prerequisiteSlugs.includes(c.slug))
+    ?? ready.find(c => c.prerequisiteSlugs.includes(currentSlug))
+    ?? ready.find(c => current.relatedSlugs.includes(c.slug))
+    ?? ready.find(c => c.domain === current.domain)
+    ?? ready[0];
+}

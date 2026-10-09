@@ -478,6 +478,18 @@ export default function QuizClient({
     }, 500);
   };
 
+  const resetLibraryFilters = () => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setSearchQuery('');
+    setActiveCategory('すべて');
+    setMinAge(0);
+    setMaxAge(100);
+    setStudyMode('all');
+    updateQuery({q: null, category: null, minAge: '0', maxAge: '100'});
+  };
+  const hasLibraryFilters = Boolean(searchQuery || activeCategory !== 'すべて' || minAge > 0 || maxAge < 100 || studyMode !== 'all');
+
   const reviewQuizSet = useMemo(
     () => new Set(activeStudyRecommendations?.reviewQuizIds || []),
     [activeStudyRecommendations]
@@ -612,13 +624,15 @@ export default function QuizClient({
       <main className={`cue-home-main ${format === 'concept' ? collectionStyles.noSidebar : ''} pt-[calc(var(--header-height)+1rem)] md:pl-72 px-4 sm:px-6 pb-10`}>
         {!hideHeader && <div className="cue-library-intro"><h1 className="cue-results-title">{({ja:'コンテンツライブラリ',en:'Content library',zh:'内容库'})[locale]}</h1><p>{({ja:'解説で理解する。クイズで試す。気になることを、同じ場所から。',en:'Read to understand. Answer to explore. Find both in one place.',zh:'阅读理解，答题探索。在同一个地方找到你感兴趣的内容。'})[locale]}</p>
           <label className="cue-library-search">{({ja:'ライブラリ内を検索',en:'Search this library',zh:'搜索内容库'})[locale]}<input type="search" value={searchQuery} onChange={handleSearch} placeholder={({ja:'テーマやキーワード',en:'Topic or keyword',zh:'主题或关键词'})[locale]}/></label>
-          <div className={collectionStyles.formatTabs} role="group" aria-label={({ja:'コンテンツの種類',en:'Content type',zh:'内容类型'})[locale]}>{['all','concept','quiz'].map((f,i)=><button key={f} aria-pressed={format===f} onClick={()=>updateQuery({format:f})}>{({ja:['すべて','解説・実験','クイズ'],en:['All','Topics & experiments','Quizzes'],zh:['全部','知识与实验','测验']})[locale][i]}</button>)}</div>
+          <div className={collectionStyles.formatTabs} role="group" aria-label={({ja:'コンテンツの種類',en:'Content type',zh:'内容类型'})[locale]}>{['all','concept','quiz'].map((f,i)=><button key={f} aria-pressed={format===f} onClick={()=>{if (searchTimerRef.current) clearTimeout(searchTimerRef.current); updateQuery({format:f,q:searchQuery || null});}}>{({ja:['すべて','解説・実験','クイズ'],en:['All','Topics & experiments','Quizzes'],zh:['全部','知识与实验','测验']})[locale][i]}</button>)}</div>
+          {hasLibraryFilters && <button className="cue-filter-reset" type="button" onClick={resetLibraryFilters}>{({ja:'検索・絞り込みをリセット',en:'Reset search & filters',zh:'重置搜索与筛选'})[locale]}</button>}
         </div>}
         {!hideHeader && format !== 'quiz' && <ConceptCollection concepts={searchConcepts(concepts, searchQuery)} locale={locale} title={({ja:'読む・理解する',en:'Read & understand',zh:'阅读与理解'})[locale]}/>}
         <div hidden={!hideHeader && format === 'concept'}>
-        {!hideHeader && <p className="cue-filter-note">{({ja:'クイズを絞り込む · 科目・年齢・学習モードはクイズに適用されます。',en:'Filter quizzes · Subject, age and study modes apply to quizzes.',zh:'筛选测验 · 学科、年龄和学习模式适用于测验。'})[locale]}</p>}
+        {!hideHeader && <p className="cue-filter-note hidden md:block">{({ja:'クイズを絞り込む · 科目・年齢・学習モードはクイズに適用されます。',en:'Filter quizzes · Subject, age and study modes apply to quizzes.',zh:'筛选测验 · 学科、年龄和学习模式适用于测验。'})[locale]}</p>}
         {/* モバイル向けカテゴリー表示（横スクロール） */}
-        <div className="md:hidden pt-4 pb-4 -mx-4 px-4 mb-4">
+        <details className="cue-mobile-filters md:hidden">
+          <summary>{({ja:'クイズを絞り込む',en:'Filter quizzes',zh:'筛选测验'})[locale]}{activeCategory !== 'すべて' || minAge > 0 || maxAge < 100 || studyMode !== 'all' ? ({ja:'（絞り込み中）',en:' (filters active)',zh:'（已筛选）'})[locale] : ''}<span>{({ja:'科目・年齢・学習モード',en:'Subject, age & study mode',zh:'学科、年龄与学习模式'})[locale]}</span></summary>
           <SidebarContents
             locale={locale}
             categories={orderedCategories}
@@ -633,7 +647,7 @@ export default function QuizClient({
             maxAge={maxAge}
             onAgeRangeChange={handleAgeRangeChange}
           />
-        </div>
+        </details>
 
         {isOnline && <AdSense slot="home" />}
 
@@ -940,9 +954,10 @@ export default function QuizClient({
               </section>
             ))
           ) : (
-             <div className="flex flex-col items-center justify-center p-20 text-zinc-400">
+             <div className="flex flex-col items-center justify-center px-4 py-12 sm:p-12 text-[var(--cue-muted)]">
                  <div className="text-xl font-bold">{({ja:'クイズが見つかりません',en:'No quizzes found',zh:'没有找到测验'})[locale]}</div>
                  <div className="mt-2 text-sm">{({ja:'キーワードを変えるか、科目・対象年齢の絞り込みを広げてみてください。',en:'Try another keyword or broaden the subject and age filters.',zh:'请更换关键词，或扩大所选学科和年龄范围。'})[locale]}</div>
+                 {hasLibraryFilters && <button className="cue-filter-reset" type="button" onClick={resetLibraryFilters}>{({ja:'条件をリセットして探す',en:'Reset filters and explore',zh:'重置条件重新查找'})[locale]}</button>}
              </div>
           )}
         </div>

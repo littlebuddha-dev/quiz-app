@@ -51,6 +51,8 @@ function buildCategoryDescription(categoryName: string, ageLabel: string, locale
 }
 
 async function getCategoryBundle(id: string) {
+  // This Next preview can pass an escaped dynamic ID to the page or metadata.
+  try { id = decodeURIComponent(id); } catch { /* Keep malformed IDs for a normal 404. */ }
   const { env } = await getCloudflareContext({ async: true });
   const prisma = createPrisma(env);
 
@@ -110,7 +112,7 @@ export async function generateMetadata({
       : locale === 'zh'
         ? `${categoryName}测验`
         : `${categoryName}クイズ一覧`;
-  const canonical = getAbsoluteUrl(`/category/${id}`);
+  const canonical = getAbsoluteUrl(`/category/${encodeURIComponent(bundle.category.id)}`);
   const imageUrl =
     resolveMetadataImageUrl(bundle.quizzes[0]?.translations.find((item) => item.locale === locale)?.imageUrl || bundle.quizzes[0]?.imageUrl) ||
     getDefaultOgImageUrl();
@@ -158,7 +160,7 @@ export default async function CategoryPage({
     '@type': 'CollectionPage',
     name: categoryName,
     description,
-    url: getAbsoluteUrl(`/category/${id}`),
+    url: getAbsoluteUrl(`/category/${encodeURIComponent(category.id)}`),
     mainEntity: {
       '@type': 'ItemList',
       itemListElement: quizzes.slice(0, 20).map((quiz, index) => {

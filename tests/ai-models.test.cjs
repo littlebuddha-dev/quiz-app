@@ -16,7 +16,66 @@ function loadTs(file, mocks = {}) {
   return loaded.exports;
 }
 const models = loadTs('lib/ai-models.ts');
+const interactions = loadTs('lib/nanobanana-interactions.ts');
+test('Gemini catalog uses Nano Banana 2.1 for images without changing explicit legacy IDs', () => {
+  for (const model of models.AI_MODELS.filter(model => model.provider === 'gemini')) {
+    assert.equal(model.imageModelId, 'gemini-nano-banana-2.1');
+  }
+  assert.equal(models.normalizeModelId('gemini-3.1-flash-image'), 'gemini-3.1-flash-image');
+});
+test('Interactions extracts the last final image and ignores thought and input images', () => {
+  const image = { type: 'image', data: 'final', mime_type: 'image/png' };
+  assert.deepEqual(interactions.extractInteractionImage({ steps: [
+    { type: 'user_input', content: [image] },
+    { type: 'model_output', content: [{ type: 'text', text: 'description' }, image] },
+    { type: 'thought', content: [{ ...image, data: 'thought' }] },
+  ] }), { data: 'final', mimeType: 'image/png' });
+  assert.equal(interactions.extractInteractionImage({ steps: [{ type: 'thought', content: [image] }] }), null);
+  assert.equal(interactions.extractInteractionImage({ output_image: { data: 'invalid', mime_type: 'text/plain' } }), null);
+});
+test('Nano Banana 2.1 sends generation and editing requests through Interactions', async () => {
+  const originalFetch = global.fetch;
+  const requests = [];
+  global.fetch = async (url, options) => {
+    assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/interactions');
+    assert.equal(options.headers['x-goog-api-key'], 'test-key');
+    requests.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ steps: [{ type: 'model_output', content: [{ type: 'image', data: 'result', mime_type: 'image/png' }] }] }) };
+  };
+  try {
+    const configured = loadTs('lib/ai-provider.ts', {
+      './ai-models': models, './nanobanana-interactions': interactions, './nanobanana': {},
+      '@google/genai': { GoogleGenAI: class { constructor() { throw new Error('Legacy SDK must not be called'); } } },
+    });
+    const params = { provider: 'gemini', model: models.GEMINI_IMAGE_MODEL, prompt: '日本語 English 简体中文', env: { GEMINI_API_KEY: 'test-key' } };
+    assert.deepEqual(await configured.generateAIImage(params), { data: 'result', mimeType: 'image/png' });
+    await configured.generateAIImage({ ...params, sourceImage: { data: 'source', mimeType: 'image/jpeg' } });
+    assert.equal(requests[0].model, 'gemini-nano-banana-2.1');
+    assert.equal(requests[0].store, false);
+    assert.deepEqual(requests[0].response_format, { type: 'image', mime_type: 'image/jpeg', image_size: '1K' });
+    assert.deepEqual(requests[0].input, [{ type: 'text', text: params.prompt }]);
+    assert.deepEqual(requests[1].input[1], { type: 'image', data: 'source', mime_type: 'image/jpeg' });
+    global.fetch = async () => ({ ok: false, status: 429 });
+    await assert.rejects(configured.generateAIImage(params), error => error.status === 429 && configured.isRetryableAIError(error));
+  } finally { global.fetch = originalFetch; }
+});
+test('explicit legacy image models still use the SDK generation and editing paths', async () => {
+  const calls = [];
+  const configured = loadTs('lib/ai-provider.ts', {
+    './ai-models': models, './nanobanana-interactions': interactions,
+    './nanobanana': {
+      generateNanobananaImage: async (...args) => { calls.push(['generate', args.at(-1)]); return null; },
+      editNanobananaImage: async (...args) => { calls.push(['edit', args.at(-1)]); return null; },
+    },
+    '@google/genai': { GoogleGenAI: class {} },
+  });
+  const params = { provider: 'gemini', model: 'gemini-3.1-flash-image', prompt: 'test', env: { GEMINI_API_KEY: 'test-key' } };
+  await configured.generateAIImage(params);
+  await configured.generateAIImage({ ...params, sourceImage: { data: 'source', mimeType: 'image/png' } });
+  assert.deepEqual(calls, [['generate', params.model], ['edit', params.model]]);
+});
 const provider = loadTs('lib/ai-provider.ts', {
+  './nanobanana-interactions': interactions,
   './ai-models': models, './nanobanana': {},
   '@google/genai': { GoogleGenAI: class { models = { generateContent: async () => ({ text: '{}', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, thoughtsTokenCount: 30 } }) }; } },
 });

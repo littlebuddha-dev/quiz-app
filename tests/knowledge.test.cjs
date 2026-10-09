@@ -14,7 +14,10 @@ function load(file, mocks = {}) {
   const original = mod.require.bind(mod); mod.require = name => Object.hasOwn(mocks, name) ? mocks[name] : original(name);
   mod._compile(compiled, filename); return mod.exports;
 }
-const model = load('lib/knowledge-model.ts', { './concepts': load('lib/concepts.ts') });
+const model = load('lib/knowledge-model.ts', { './concepts': load('lib/concepts.ts'), './learning-seeds': load('lib/learning-seeds.ts') });
+const quality = load('lib/concept-quality.ts', { './knowledge-model': model });
+const authoring = load('lib/concept-authoring.ts', { './knowledge-model': model, './concept-quality': quality });
+const visual = load('lib/concept-visual.ts', { './knowledge-model': model });
 const store = load('lib/knowledge-store.ts', { './knowledge-model': model });
 const clone = value => structuredClone(value);
 const fresh = () => ({...clone(model.seedConcepts[0]), slug:'test-concept', prerequisiteSlugs:[], relatedSlugs:[], quizIds:[]});
@@ -72,6 +75,9 @@ test('missing quizzes and duplicate creates are rejected; links persist after va
   await db.$executeRawUnsafe('INSERT INTO Quiz (id) VALUES (?)','missing');
   const published=await store.writeConcept(db,{action:'publish',draft,version:r.version,reviewed:true},'editor');
   assert.deepEqual(published.published.quizIds,['missing']);
+  const publicEntry=(await store.publicConcepts(db)).find(c=>c.slug===draft.slug);
+  assert.equal(Object.hasOwn(publicEntry.sources[0],'evidence'),false);
+  assert.ok(published.draft.sources[0].evidence);
 }));
 test('API rejects unauthorized requests before reading or mutating storage',async()=>{
   const response=load('lib/knowledge-response.ts',{'./knowledge-store':store});
@@ -91,15 +97,56 @@ test('AI draft keeps editorial links and media and refuses malformed provider ou
   let calls=0, logged=0, exceeded=false;
   const route=load('app/api/admin/concepts/generate/route.ts',{
     '@/lib/knowledge-auth':{requireKnowledgeAdmin:async()=>({id:'admin'})},'@/lib/knowledge-store':store,'@/lib/knowledge-response':response,
-    '@/lib/prisma':{prisma:{}},'@/lib/knowledge-model':model,
-    '@/lib/ai-models':{DEFAULT_MODEL_ID:'configured-model',getModelById:()=>({generatorId:'configured-model'})},
+    '@/lib/prisma':{prisma:{}},'@/lib/knowledge-model':model,'@/lib/concept-authoring':authoring,
+    '@/lib/ai-models':{AI_MODELS:[{id:'configured-model',generatorId:'configured-model',provider:'gemini'}]},
     '@/lib/ai-usage':{checkApiBudget:async()=>({exceeded}),logApiUsage:async()=>{logged++;}},
-    '@/lib/ai-provider':{hasAnyAIProvider:()=>true,generateAIText:async()=>{calls++;return{text:output,model:'configured-model',usage:{promptTokens:1,candidateTokens:1}};}},
+    '@/lib/ai-provider':{hasAIProvider:()=>true,generateAIText:async({prompt})=>{calls++;return{text:prompt.startsWith('Review')?JSON.stringify({verdict:'ready_for_editor',summary:{ja:'確認してください',en:'Review required',zh:'请核查'},issues:[]}):output,model:'configured-model',usage:{promptTokens:1,candidateTokens:1}};}},
   });
   const req=()=>new Request('http://localhost/api/admin/concepts/generate',{method:'POST',body:JSON.stringify({draft:fresh()})});
-  const result=await route.POST(req());assert.equal(result.status,200);const data=await result.json();assert.deepEqual(data.concept.quizIds,[]);assert.deepEqual(data.concept.sources,fresh().sources);assert.equal(logged,1);
+  const result=await route.POST(req());assert.equal(result.status,200);const data=await result.json();assert.deepEqual(data.concept.quizIds,[]);assert.deepEqual(data.concept.sources,fresh().sources);assert.equal(logged,2);assert.equal(data.review.verdict,'revise');assert.ok(data.review.issues.some(i=>i.field==='sources'));
   output='not json';assert.equal((await route.POST(req())).status,502);
-  exceeded=true;assert.equal((await route.POST(req())).status,429);assert.equal(calls,2);
+  exceeded=true;assert.equal((await route.POST(req())).status,429);assert.equal(calls,3);
+});
+test('learning design is optional for legacy records and complete in all new starter concepts',()=>{
+  const legacy=fresh();delete legacy.learning;delete legacy.sources[0].evidence;
+  assert.deepEqual(model.validateConcept(legacy,true),[]);
+  for(const seed of model.seedConcepts) assert.deepEqual(model.validateConcept(seed,true),[],seed.slug);
+  const c=fresh();c.learning.answerExplanations[1].zh='';assert.ok(model.validateConcept(c,true).includes('learning.answerExplanations.1.zh'));
+  assert.ok(model.validateConcept({...fresh(),learning:null},true).length);
+  assert.ok(model.validateConcept({...fresh(),sources:[{label:'Source',url:'https://example.com',evidence:3}]}).length);
+});
+test('review checks cannot silently mark critical errors as ready, and never overwrite content',async()=>{
+  const summary={ja:'要修正',en:'Revise',zh:'需修改'};
+  const report={verdict:'ready_for_editor',summary,issues:[{field:'correct',severity:'error',message:summary}]};
+  const original=fresh();let calls=0;
+  const result=await authoring.authorConcept(original,async(stage)=>{calls++;assert.equal(stage,'review');return JSON.stringify(report);},'review');
+  assert.equal(result.review.verdict,'revise');assert.equal(calls,1);assert.deepEqual(result.concept,original);
+  await assert.rejects(authoring.authorConcept(original,async()=>'{"verdict":"ready_for_editor"}','review'));
+});
+test('linked legacy quizzes inform authoring without becoming sources or changing links',async()=>{
+  const draft=fresh();draft.quizIds=['legacy-quiz'];
+  const context=[{id:'legacy-quiz',translations:[{locale:'ja',title:'既存の重力問題',question:'質量を2倍にしたら？',explanation:'半径を固定する。'}]}];
+  const stages=[];
+  const result=await authoring.authorConcept(draft,async(stage,prompt,instructions)=>{
+    stages.push(stage);assert.ok(instructions.includes('legacy-quiz'));assert.ok(instructions.includes('not factual sources'));
+    return stage==='draft'?JSON.stringify(draft):JSON.stringify({verdict:'ready_for_editor',summary:{ja:'確認',en:'Review',zh:'核查'},issues:[]});
+  },'draft',context);
+  assert.deepEqual(stages,['draft','review']);assert.deepEqual(result.concept.quizIds,['legacy-quiz']);assert.deepEqual(result.concept.sources,draft.sources);
+});
+test('generation requires evidence and rechecks the budget before review',async()=>{
+  let budgetCalls=0,aiCalls=0;
+  const response=load('lib/knowledge-response.ts',{'./knowledge-store':store});
+  const route=load('app/api/admin/concepts/generate/route.ts',{
+    '@/lib/knowledge-auth':{requireKnowledgeAdmin:async()=>({id:'admin'})},'@/lib/knowledge-store':store,'@/lib/knowledge-response':response,
+    '@/lib/prisma':{prisma:{}},'@/lib/knowledge-model':model,'@/lib/concept-authoring':authoring,
+    '@/lib/ai-models':{AI_MODELS:[{id:'gemini',generatorId:'gemini',provider:'gemini'},{id:'openai',generatorId:'openai',provider:'openai'}]},
+    '@/lib/ai-usage':{checkApiBudget:async()=>({exceeded:++budgetCalls>1}),logApiUsage:async()=>{}},
+    '@/lib/ai-provider':{hasAIProvider:p=>p==='openai',generateAIText:async({model})=>{assert.equal(model,'openai');aiCalls++;return{text:JSON.stringify(fresh()),model,usage:{promptTokens:1,candidateTokens:1}};}},
+  });
+  const req=draft=>new Request('http://localhost',{method:'POST',body:JSON.stringify({draft})});
+  const without=fresh();delete without.sources[0].evidence;
+  assert.equal((await route.POST(req(without))).status,422);assert.equal(aiCalls,0);
+  assert.equal((await route.POST(req(fresh()))).status,429);assert.equal(aiCalls,1);assert.equal(budgetCalls,2);
 });
 test('learning order places published prerequisites before dependent concepts',()=>{
   const ordered=model.learningOrder([...model.seedConcepts].reverse());
@@ -126,6 +173,12 @@ test('quiz previews keep the requested translation with a deterministic fallback
 });
 
 const discovery = load('lib/discovery.ts', { './knowledge-model': model });
+test('next topic follows prerequisites and meaningful connections before unrelated domains',()=>{
+  assert.equal(discovery.nextConcept(model.seedConcepts,[],'gravity').slug,'mass');
+  assert.equal(discovery.nextConcept(model.seedConcepts,['mass'],'gravity').slug,'orbits');
+  assert.equal(discovery.nextConcept(model.seedConcepts,[],'photosynthesis').slug,'mass');
+  assert.equal(discovery.nextConcept(model.seedConcepts,model.seedConcepts.map(c=>c.slug),'photosynthesis'),undefined);
+});
 test('daily archive selection is stable and changes at the Japan date boundary', () => {
   const before = discovery.discoveryDay(new Date('2026-09-13T14:59:59Z'));
   const after = discovery.discoveryDay(new Date('2026-09-13T15:00:00Z'));
@@ -154,4 +207,64 @@ test('daily quiz uses the archive and safely handles a small or empty catalog', 
   assert.deepEqual(calls[2].where.translations,{some:{}});
   assert.ok(calls[2].skip >= 0 && calls[2].skip < 2);
   assert.equal(await daily.dailyQuiz({quiz:{count:async()=>0}},[]), null);
+});
+
+test('claim evidence must be an actual quote; unsupported claims cannot be marked ready',async()=>{
+  const draft=fresh(), summary={ja:'確認',en:'Check',zh:'核查'};
+  const report={verdict:'ready_for_editor',summary,issues:[],claims:[
+    {claim:summary,sourceIndex:0,quote:draft.sources[0].evidence,status:'supported'},
+    {claim:summary,sourceIndex:0,quote:'Invented source quote',status:'supported'},
+    {claim:summary,sourceIndex:19,quote:'Missing source',status:'supported'},
+  ]};
+  const result=await authoring.authorConcept(draft,async()=>JSON.stringify(report),'review');
+  assert.equal(result.review.verdict,'revise');
+  assert.equal(result.review.claims[0].status,'supported');
+  assert.equal(result.review.claims[1].status,'uncertain');
+  assert.equal(result.review.claims[1].quote,'');
+  assert.equal(result.review.claims[2].sourceIndex,null);
+  assert.deepEqual(result.concept,draft);
+  assert.throws(()=>authoring.parseReview(JSON.stringify({...report,claims:[{...report.claims[0],sourceIndex:'0'}]})));
+});
+test('revision consumes feedback, runs review again and preserves editorial media metadata',async()=>{
+  const draft=fresh();draft.imageAlt={ja:'画像',en:'Image',zh:'图片'};draft.imageCaption={ja:'説明',en:'Caption',zh:'说明'};
+  const summary={ja:'単位を確認',en:'Check units',zh:'检查单位'};
+  const review={verdict:'revise',summary,issues:[{field:'formula',severity:'error',message:summary}]};
+  const stages=[];
+  const result=await authoring.authorConcept(draft,async(stage,prompt,system)=>{
+    stages.push(stage);assert.match(system,/Check units/);assert.match(system,/everyday example/);
+    return JSON.stringify(stage==='draft'?{...draft,imageAlt:{ja:'wrong'},imageUrl:'https://wrong.test/new.png',sources:[]}:{...review,issues:[],claims:[{claim:summary,sourceIndex:0,quote:draft.sources[0].evidence,status:'supported'}]});
+  },'revise',[],review,'Use an everyday example');
+  assert.deepEqual(stages,['draft','review']);assert.deepEqual(result.concept.imageAlt,draft.imageAlt);assert.equal(result.concept.imageUrl,draft.imageUrl);assert.deepEqual(result.concept.sources,draft.sources);
+});
+test('optional image descriptions round-trip and require all languages for publication',()=>database(async db=>{
+  const draft=fresh();draft.imageUrl='/knowledge/photosynthesis-botanical.png';draft.imageAlt={ja:'葉',en:'Leaves',zh:'叶片'};draft.imageCaption={ja:'模式図',en:'Illustration',zh:'示意图'};
+  let r=await store.writeConcept(db,{action:'save',draft,version:0,create:true},'editor');
+  r=await store.writeConcept(db,{action:'publish',draft,version:r.version,reviewed:true},'editor');
+  assert.deepEqual(r.published.imageCaption,draft.imageCaption);
+  draft.imageAlt.zh='';assert.ok(model.validateConcept(draft,true).includes('imageAlt.zh'));
+}));
+test('visual API authenticates, validates, budgets and preserves candidates when review fails',async()=>{
+  const local={ja:'植物の場面',en:'A botanical scene',zh:'植物场景'};
+  const plan={scene:local,accuracy:local,alt:local,caption:local,prompt:'A botanical illustration with accurate leaves and roots, no text.'};
+  const response=load('lib/knowledge-response.ts',{'./knowledge-store':store});
+  let forbidden=false, exceeded=false, imageCalls=0, stored=0, reviewFails=false;
+  const logs=[];
+  const route=load('app/api/admin/concepts/visual/route.ts',{
+    '@/lib/knowledge-auth':{requireKnowledgeAdmin:async()=>{if(forbidden)throw new store.KnowledgeError('FORBIDDEN',403);}},
+    '@/lib/knowledge-store':store,'@/lib/knowledge-response':response,'@/lib/prisma':{prisma:{}},
+    '@/lib/knowledge-model':model,'@/lib/concept-authoring':authoring,'@/lib/concept-visual':visual,
+    '@/lib/ai-models':{AI_MODELS:[{id:'gemini',provider:'gemini',generatorId:'text',imageModelId:'image'}]},
+    '@/lib/ai-usage':{checkApiBudget:async()=>({exceeded,currentUsage:0,limit:10}),logApiUsage:async(_,entry)=>logs.push(entry)},
+    '@/lib/image-storage':{storeImageBuffer:async()=>{stored++;return{publicPath:'/uploads/managed/test.jpg'};}},
+    '@/lib/ai-provider':{hasAIProvider:()=>true,generateAIImage:async()=>{imageCalls++;return{data:Buffer.from([255,216,255,0]).toString('base64'),mimeType:'image/jpeg'};},generateAIText:async({image})=>{if(image&&reviewFails)throw Error('Unavailable');return{text:JSON.stringify(image?{verdict:'ready_for_editor',summary:local,issues:[]}:plan),model:'text',usage:{promptTokens:10,candidateTokens:20}};}},
+  });
+  const req=(mode,extra={})=>new Request('http://localhost',{method:'POST',body:JSON.stringify({draft:fresh(),mode,style:'gouache',plan,...extra})});
+  forbidden=true;assert.equal((await route.POST({text:()=>{throw Error('must not read body');}})).status,403);forbidden=false;
+  assert.equal((await route.POST(req('plan'))).status,200);
+  assert.equal((await route.POST(req('image',{plan:{}}))).status,422);assert.equal(imageCalls,0);
+  exceeded=true;assert.equal((await route.POST(req('image'))).status,429);assert.equal(imageCalls,0);exceeded=false;
+  const data=await (await route.POST(req('image'))).json();assert.equal(data.imageUrl,'/uploads/managed/test.jpg');assert.equal(data.review.verdict,'ready_for_editor');
+  reviewFails=true;const preserved=await (await route.POST(req('image'))).json();assert.equal(preserved.imageUrl,data.imageUrl);assert.equal(preserved.review,null);assert.equal(preserved.reviewError,'IMAGE_REVIEW_UNAVAILABLE');assert.equal(stored,2);
+  assert.ok(logs.some(e=>e.purpose==='CONCEPT_IMAGE_ESTIMATE'&&e.estimatedCost===0.25));
+  assert.throws(()=>visual.parseVisualPlan({...plan,alt:{ja:'画像'}}));
 });

@@ -53,11 +53,13 @@ for (const provider of ['gemini', 'openai']) {
     }
     if (process.argv.includes('--images')) {
       const model = provider === 'gemini' ? catalog.GEMINI_IMAGE_MODEL : catalog.OPENAI_IMAGE_MODEL;
-      const prompt = 'One simple blue circle centered on a white background. No text.';
+      const prompt = 'Create an original educational watercolor illustration of a young bean seedling with two fresh leaves, visible roots in a cutaway of brown soil, and gentle morning sunlight. Warm cream background, no text, no logos.';
       let hasImage;
       if (provider === 'gemini') {
-        const response = await new GoogleGenAI({ apiKey: key, httpOptions: { timeout: 60000 } }).models.generateContent({ model, contents: prompt, config: { responseModalities: ['IMAGE'] } });
-        hasImage = response.candidates?.some(candidate => candidate.content?.parts?.some(part => part.inlineData?.data && part.inlineData?.mimeType?.startsWith('image/')));
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ model, input: [{ type: 'text', text: prompt }], store: false, response_format: { type: 'image', mime_type: 'image/jpeg', image_size: '1K' } }) });
+        if (!response.ok) throw Object.assign(new Error('Image smoke failed'), { status: response.status });
+        const body = await response.json();
+        hasImage = body.steps?.filter(step => step.type === 'model_output').some(step => step.content?.some(part => part.type === 'image' && part.data && part.mime_type?.startsWith('image/')));
       } else {
         const response = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ model, prompt, size: '1536x1024', quality: 'medium', output_format: 'png' }) });
         if (!response.ok) throw Object.assign(new Error('Image smoke failed'), { status: response.status });

@@ -418,8 +418,8 @@ export default function WatchClient({
           {/* 左側: メインプレイヤーエリア */}
           <div className="flex-1 min-w-0 w-full">
             <Link href={`/?library=1&format=quiz&lang=${locale}`} className="cue-text-link">← {({ja:'ライブラリ',en:'Library',zh:'内容库'})[locale]}</Link>
-            <ShareButton key={locale} title={t.title} path={`/watch/${quiz.id}`} locale={locale}/>
-            {relatedConcepts.length > 0 && <ConceptCollection concepts={relatedConcepts} locale={locale} title={({ja:'このクイズにつながる解説',en:'Understand the idea behind this quiz',zh:'理解这道题背后的知识'})[locale]}/>}
+            <a href="#quiz-question" className="cue-quiz-start">{({ja:'問題を解く',en:'Try this quiz',zh:'开始答题'})[locale]} ↓</a>
+            
 
             {!isOnline && (
               <div className="mb-4 rounded-3xl border border-emerald-200/70 bg-emerald-50/80 px-4 py-3">
@@ -579,7 +579,7 @@ export default function WatchClient({
             </div>
 
             {/* 問題文と回答フォーム */}
-            <div className="bg-[var(--card)] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-[var(--border)] mb-8">
+            <div id="quiz-question" tabIndex={-1} className="cue-anchor-target bg-[var(--card)] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-[var(--border)] mb-8">
               {isOnline && <AdSense slot="watch" />}
               <h3 className="font-medium text-lg sm:text-xl mb-6 leading-relaxed break-words [overflow-wrap:anywhere] safari-no-faux-bold">
                 <LatexRenderer text={t.question} />
@@ -776,6 +776,9 @@ export default function WatchClient({
               )}
 
             </div>
+
+            {relatedConcepts.length > 0 && <ConceptCollection concepts={relatedConcepts} locale={locale} title={({ja:'このクイズにつながる解説',en:'Understand the idea behind this quiz',zh:'理解这道题背后的知识'})[locale]}/>}
+            <ShareButton key={locale} title={t.title} path={`/watch/${quiz.id}`} locale={locale}/>
 
             {/* コメント欄 */}
             <div>

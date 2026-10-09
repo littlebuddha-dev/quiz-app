@@ -15,7 +15,7 @@ export async function listConceptRecords(db: PrismaClient): Promise<ConceptRecor
   return [...records.values()].sort((a, b) => a.draft.sortOrder - b.draft.sortOrder || a.draft.slug.localeCompare(b.draft.slug));
 }
 export async function publicConcepts(db: PrismaClient): Promise<KnowledgeConcept[]> {
-  return (await listConceptRecords(db)).filter(r => !r.archived && r.published).map(r => r.published!).sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
+  return (await listConceptRecords(db)).filter(r => !r.archived && r.published).map(r => ({ ...r.published!, sources: r.published!.sources.map(({ label, url }) => ({ label, url })) })).sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
 }
 export type SaveCommand = { action: 'save' | 'publish' | 'unpublish' | 'archive' | 'restore'; version: number; draft: KnowledgeConcept; reviewed?: boolean; create?: boolean; restoreVersion?: number };
 export async function writeConcept(db: PrismaClient, command: SaveCommand, actor: string): Promise<ConceptRecord> {
