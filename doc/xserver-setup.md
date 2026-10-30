@@ -16,6 +16,10 @@ sudo apt install -y git curl build-essential nginx
 
 ## 2. Node.js のインストール
 
+2026-10-21のセキュリティ修正を含む **22.23.4以上の22系** を使用してください。
+既存の22系サーバーは同じメジャー内で更新します。24系の場合は24.22.1以上、26系の場合は26.12.1以上が必要です。
+ローカル開発の検証バージョンは `.nvmrc` に記録しています。
+
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs

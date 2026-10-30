@@ -2,6 +2,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Use the security-patched Node.js version in `.nvmrc`:
+
+```bash
+nvm install
+nvm use
+npm ci
+```
+
+Node.js 22.23.4+, 24.22.1+, or 26.12.1+ (within those major versions) is required.
+PHP is not used by this application. See [runtime update notes](doc/runtime-security-update.md) for verification results and server follow-up.
+
 First, run the development server:
 
 ```bash
