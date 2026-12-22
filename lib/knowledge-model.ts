@@ -24,7 +24,7 @@ export type KnowledgeConcept = (typeof concepts)[number] & {
   imageCaption?: Localized;
   videoUrl: string;
   audioUrl: string;
-  simulation: 'none' | 'gravity' | 'fractions' | 'photosynthesis';
+  simulation: 'none' | 'gravity' | 'fractions' | 'photosynthesis' | 'dice';
 };
 export type Revision = { version: number; at: string; action: string; actor: string; draft: KnowledgeConcept };
 export type ConceptRecord = {
@@ -97,7 +97,7 @@ export function validateConcept(value: unknown, publishing = false): string[] {
   if (!DOMAINS.includes(c.domain as typeof DOMAINS[number])) errors.push('domain');
   if (!Number.isInteger(c.sortOrder) || Math.abs(c.sortOrder) > 100000) errors.push('sortOrder');
   if (typeof c.featured !== 'boolean') errors.push('featured');
-  if (!['none', 'gravity', 'fractions', 'photosynthesis'].includes(c.simulation)) errors.push('simulation');
+  if (!['none', 'gravity', 'fractions', 'photosynthesis', 'dice'].includes(c.simulation)) errors.push('simulation');
   for (const key of ['imageUrl', 'videoUrl', 'audioUrl'] as const) {
     string(c[key], key, false, 2048);
     if (typeof c[key] === 'string' && !safeMediaUrl(c[key])) errors.push(key);

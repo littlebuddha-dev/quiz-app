@@ -3,7 +3,7 @@ import { requireKnowledgeAdmin } from '@/lib/knowledge-auth';
 import { KnowledgeError } from '@/lib/knowledge-store';
 import { knowledgeResponse } from '@/lib/knowledge-response';
 import { prisma } from '@/lib/prisma';
-import { AI_MODELS } from '@/lib/ai-models';
+import { AI_MODELS, findAIModel } from '@/lib/ai-models';
 import { checkApiBudget, logApiUsage } from '@/lib/ai-usage';
 import { generateAIText, generateAIImage, hasAIProvider } from '@/lib/ai-provider';
 import { storeImageBuffer } from '@/lib/image-storage';
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     if (!body || !['plan', 'image'].includes(body.mode) || !VISUAL_STYLES.includes(body.style) || (body.brief !== undefined && (typeof body.brief !== 'string' || body.brief.length > 2000))) throw new KnowledgeError('BAD_REQUEST');
     if (validateConcept(body.draft, true).length) throw new KnowledgeError('VALIDATION', 422);
     if (!body.draft.sources.some(s => (s.evidence?.trim().length ?? 0) >= 40)) throw new KnowledgeError('EVIDENCE_REQUIRED', 422);
-    const model = body.modelId ? AI_MODELS.find(m => m.id === body.modelId) : AI_MODELS.find(m => hasAIProvider(m.provider));
+    const model = body.modelId ? findAIModel(body.modelId) : AI_MODELS.find(m => hasAIProvider(m.provider));
     if (!model || !hasAIProvider(model.provider)) throw new KnowledgeError('CONFIG_ERROR', 503);
     const budget = async (reserve = 0) => {
       const state = await checkApiBudget(prisma);

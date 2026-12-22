@@ -106,6 +106,18 @@ export default function WatchClient({
   const [explanationMode, setExplanationMode] = useState<'gentle' | 'full'>('gentle');
   const [missionSolvedCount, setMissionSolvedCount] = useState(missionProgress?.solvedCount || 0);
   const quizVisualRef = useRef<HTMLDivElement>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
+
+  // A client navigation can resolve the fragment while the quiz skeleton is still visible.
+  useEffect(() => {
+    if (window.location.hash !== '#quiz-question') return;
+    const frame = requestAnimationFrame(() => {
+      questionRef.current?.focus({ preventScroll: true });
+      questionRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   const searchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -579,7 +591,7 @@ export default function WatchClient({
             </div>
 
             {/* 問題文と回答フォーム */}
-            <div id="quiz-question" tabIndex={-1} className="cue-anchor-target bg-[var(--card)] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-[var(--border)] mb-8">
+            <div ref={questionRef} id="quiz-question" tabIndex={-1} className="cue-anchor-target bg-[var(--card)] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-[var(--border)] mb-8">
               {isOnline && <AdSense slot="watch" />}
               <h3 className="font-medium text-lg sm:text-xl mb-6 leading-relaxed break-words [overflow-wrap:anywhere] safari-no-faux-bold">
                 <LatexRenderer text={t.question} />

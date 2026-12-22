@@ -5,14 +5,12 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BRANCH="${1:-main}"
 APP_NAME="${APP_NAME:-quiz-app}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-AUTO_STASHED=0
 
 cd "$PROJECT_ROOT"
 
 if [[ -n "$(git status --porcelain)" ]]; then
-  echo "[deploy] Local changes detected. Stashing them before deploy..."
-  git stash push -u -m "auto-stash-before-deploy-${STAMP}"
-  AUTO_STASHED=1
+  echo "[deploy] Uncommitted changes found. Preserve and review them before deployment." >&2
+  exit 1
 fi
 
 CURRENT_REV="$(git rev-parse HEAD)"
@@ -47,7 +45,3 @@ pm2 restart "$APP_NAME" --update-env
 echo "[deploy] Done."
 echo "[deploy] Revision: ${NEW_REV}"
 
-if [[ "$AUTO_STASHED" -eq 1 ]]; then
-  echo "[deploy] Note: local server changes were stashed."
-  echo "[deploy] Check with: git stash list"
-fi

@@ -27,14 +27,6 @@ resolve_db_path() {
   printf '%s\n' "$db_path"
 }
 
-print_database_url() {
-  local env_file="$1/.env"
-  if [[ -f "$env_file" ]]; then
-    grep '^DATABASE_URL=' "$env_file" || echo "[restore] DATABASE_URL not found in .env"
-  else
-    echo "[restore] .env not found"
-  fi
-}
 
 if [[ -z "$ARCHIVE_PATH" ]]; then
   echo "Usage: bash scripts/restore-server.sh <backup-archive-path>" >&2
@@ -83,8 +75,7 @@ if [[ -d "$TMP_DIR/public/uploads" ]]; then
   cp -R "$TMP_DIR/public/uploads" "$PROJECT_ROOT/public/uploads"
 fi
 
-echo "[restore] Using DATABASE_URL from current server .env:"
-print_database_url "$PROJECT_ROOT"
+echo "[restore] Using database configuration from the current server environment."
 
 if [[ ! -f "$DB_PATH" ]]; then
   echo "[restore] Database file is missing after restore: $DB_PATH" >&2

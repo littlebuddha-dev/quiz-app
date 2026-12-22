@@ -5,7 +5,7 @@ import { knowledgeResponse } from '@/lib/knowledge-response';
 import { prisma } from '@/lib/prisma';
 import { checkApiBudget, logApiUsage } from '@/lib/ai-usage';
 import { generateAIText, hasAIProvider } from '@/lib/ai-provider';
-import { AI_MODELS } from '@/lib/ai-models';
+import { AI_MODELS, findAIModel } from '@/lib/ai-models';
 import { validateConcept, type KnowledgeConcept } from '@/lib/knowledge-model';
 import { authorConcept, parseReview, type EditorialReview } from '@/lib/concept-authoring';
 
@@ -27,9 +27,9 @@ export async function POST(req: NextRequest) {
     const issues = validateConcept(draft, mode === 'review');
     if (issues.length || !draft?.summary?.ja?.trim() || !draft.sources.length) throw new KnowledgeError('VALIDATION', 422, issues);
     if (mode !== 'review' && !draft.sources.some(s => (s.evidence?.trim().length ?? 0) >= 40)) throw new KnowledgeError('EVIDENCE_REQUIRED', 422);
-    const model = modelId ? AI_MODELS.find(m => m.id === modelId) : AI_MODELS.find(m => hasAIProvider(m.provider));
+    const model = modelId ? findAIModel(modelId) : AI_MODELS.find(m => hasAIProvider(m.provider));
     if (!model || !hasAIProvider(model.provider)) throw new KnowledgeError('CONFIG_ERROR', 503);
-    const reviewer = body.reviewerId ? AI_MODELS.find(m => m.id === body.reviewerId) : model;
+    const reviewer = body.reviewerId ? findAIModel(body.reviewerId) : model;
     if (!reviewer || !hasAIProvider(reviewer.provider)) throw new KnowledgeError('CONFIG_ERROR', 503);
     const quizzes = draft.quizIds.length ? await prisma.quiz.findMany({
       where: { id: { in: draft.quizIds.slice(0, 8) } },

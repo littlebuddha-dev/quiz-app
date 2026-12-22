@@ -6,7 +6,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { readImageUrlAsBase64 } from './image-storage';
 
-// Legacy SDK transport. Nano Banana 2.1 is routed through Interactions by ai-provider.
+// Legacy SDK transport. Nano Banana 2.1 and 3 are routed through Interactions by ai-provider.
 export const NANOBANANA_MODEL = 'gemini-3.1-flash-image';
 
 export type InlineImageData = {

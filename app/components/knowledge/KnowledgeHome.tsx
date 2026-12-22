@@ -7,7 +7,7 @@ import { DOMAINS, learningOrder, type KnowledgeConcept } from '@/lib/knowledge-m
 import { usePreferredLocale } from '@/app/hooks/usePreferredLocale';
 import KnowledgeShell, { Arrow } from './KnowledgeShell';
 import { QuizCollection } from './ContentCollection';
-import type { QuizPreview } from '@/lib/content-discovery';
+import { quizPreviewTitle, type QuizPreview } from '@/lib/content-discovery';
 import DailyDiscovery from '../discovery/DailyDiscovery';
 import ReadingJourney from '../discovery/ReadingJourney';
 import discoveryStyles from '../discovery/discovery.module.css';
@@ -22,5 +22,41 @@ export default function KnowledgeHome({mode='discover', concepts, quizzes, daily
  const {locale}=usePreferredLocale(); const t=copy[locale]; const [query,setQuery]=useState(''); const [domain,setDomain]=useState('all');
  const entries=(mode==='learn'?learningOrder(concepts):concepts).filter(c=>domain==='all'||c.domain===domain); const feature=concepts.find(c=>c.featured) ?? concepts[0];
  const filtered=entries.filter(c=>mode!=='reference'||Object.values(c.title).some(s=>s.toLowerCase().includes(query.trim().toLowerCase()))||c.summary[locale].toLowerCase().includes(query.trim().toLowerCase()));
- return <KnowledgeShell mode={mode}><main className={styles.main}><div className={styles.intro}><h1>{mode==='learn'?t.learn:mode==='reference'?t.reference:({ja:['世界は、','問いで広がる。'],en:['A question',' opens a world.'],zh:['一个问题，','打开一个世界。']})[locale].map(part=><span className={styles.headingPart} key={part}>{part}</span>)}</h1><p>{mode==='learn'?t.learnSub:mode==='reference'?t.refSub:t.sub}</p></div>{mode==='discover' ? <div className={styles.journey}><span>{({ja:'今日は、どちらから？',en:'Where would you like to start?',zh:'今天想从哪里开始？'})[locale]}</span><Link href={`/?mode=learn&lang=${locale}`}>{({ja:'解説から学ぶ',en:'Start with a topic',zh:'从知识开始'})[locale]} →</Link><Link href={`/?library=1&format=quiz&lang=${locale}`}>{({ja:'クイズから試す',en:'Start with a quiz',zh:'从测验开始'})[locale]} →</Link></div> : null}{mode==='discover' && feature?<div className={styles.feature}><div className={styles.featureCopy}><h2>{(feature.hook[locale] === t.question.join(locale === 'en' ? ' ' : '') ? t.question : (feature.hook[locale] || feature.title[locale]).split(/(?<=[、，])/)).map((part,i)=><span key={i}>{part}</span>)}</h2><p>{feature.summary[locale].split(/(?<=[、，])/).map(part=><span className={styles.headingPart} key={part}>{part}</span>)}</p><Link className={styles.primary} href={`/concepts/${feature.slug}?lang=${locale}`}>{({ja:`${feature.title[locale]}の解説を読む`,en:`Explore ${feature.title[locale]}`,zh:`阅读${feature.title[locale]}的解说`})[locale]}<Arrow/></Link><p className={styles.aside}>{t.small}</p></div>{feature.simulation==='gravity'?<GravityLab locale={locale}/>:feature.imageUrl?<img loading="lazy" decoding="async" className={styles.conceptImage} src={feature.imageUrl} alt={feature.title[locale]}/>:<div className={styles.featureCopy}><p>{feature.levels[0][locale]}</p></div>}</div>:mode==='reference'?<div className={styles.search}><label htmlFor="concept-search">{t.search}</label><input id="concept-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div>:mode==='learn'?<div className={styles.pathIntro}><p>{({ja:'番号順でも、気になるテーマからでも。好きなところから始められます。',en:'Follow the order, or choose a topic that catches your eye.',zh:'可以按顺序学习，也可以从感兴趣的主题开始。'})[locale]}</p>{entries[0]?<Link className={styles.primary} href={`/concepts/${entries[0].slug}?lang=${locale}`}>{t.start}<Arrow/></Link>:null}</div>:null}<section className={mode === 'discover' ? `${styles.catalog} ${styles.discoveryCatalog}` : styles.catalog}><label className={styles.domainFilter}>{({ja:'解説の分野',en:'Topic domain',zh:'知识领域'})[locale]}<select value={domain} onChange={e=>setDomain(e.target.value)}><option value="all">{({ja:'すべて',en:'All',zh:'全部'})[locale]}</option>{DOMAINS.map((d,i)=>concepts.some(c=>c.domain===d) ? <option key={d} value={d}>{({ja:['宇宙','生命','人間','社会','数','言葉','物質','技術','芸術','地球'],en:['Space','Life','Human','Society','Math','Language','Matter','Technology','Art','Earth'],zh:['宇宙','生命','人类','社会','数学','语言','物质','技术','艺术','地球']})[locale][i]}</option> : null)}</select></label><h2>{mode==='discover'?t.related:mode==='learn'?t.path:t.all}</h2>{filtered.map((c,i)=><Link key={c.slug} className={styles.row} href={`/concepts/${c.slug}?lang=${locale}`}><span className={styles.number}>{String(i+1).padStart(2,'0')}</span><h3>{c.title[locale]}</h3><p>{c.summary[locale]}</p>{mode==='reference'?<code>{c.formula}</code>:null}<Arrow/></Link>)}{filtered.length===0?<p role="status" className={styles.empty}>{t.empty}</p>:null}</section><div className={mode === 'discover' && dailyQuiz ? discoveryStyles.grid : discoveryStyles.readingSlot}>{mode === 'discover' && dailyQuiz ? <DailyDiscovery quiz={dailyQuiz} locale={locale}/> : null}<ReadingJourney catalog={concepts} locale={locale}/></div><QuizCollection quizzes={quizzes} concepts={concepts} locale={locale} title={({ja:'クイズから、新しい発見を。',en:'A quiz can be the beginning.',zh:'从测验中，发现新知识。'})[locale]}/></main></KnowledgeShell>;
+ const discover = mode === 'discover';
+ const daily = dailyQuiz && quizPreviewTitle(dailyQuiz, locale)?.title ? dailyQuiz : null;
+ const recent = quizzes.filter(quiz => quiz.id !== daily?.id);
+ const quizList = (
+   <QuizCollection
+     quizzes={discover ? recent : quizzes}
+     concepts={concepts}
+     locale={locale}
+     title={({ja:'新着クイズ',en:'Latest quizzes',zh:'最新测验'})[locale]}
+     compact={discover}
+   />
+ );
+
+ return <KnowledgeShell mode={mode}>
+   <main className={styles.main}>
+     {discover ? (
+       <>
+         {daily ? <DailyDiscovery quiz={daily} locale={locale}/> : <h1>{t.heading}</h1>}
+         {recent.length > 0 || !daily ? quizList : null}
+         <div className={styles.journey}>
+           <span>{t.heading}</span>
+           <Link href={`/?mode=learn&lang=${locale}`}>{({ja:'解説から学ぶ',en:'Start with a topic',zh:'从知识开始'})[locale]} →</Link>
+         </div>
+       </>
+     ) : (
+       <div className={styles.intro}>
+         <h1>{mode === 'learn' ? t.learn : t.reference}</h1>
+         <p>{mode === 'learn' ? t.learnSub : t.refSub}</p>
+       </div>
+     )}
+     {mode==='discover' && feature?<div className={styles.feature}><div className={styles.featureCopy}><h2>{(feature.hook[locale] === t.question.join(locale === 'en' ? ' ' : '') ? t.question : (feature.hook[locale] || feature.title[locale]).split(/(?<=[、，])/)).map((part,i)=><span key={i}>{part}</span>)}</h2><p>{feature.summary[locale].split(/(?<=[、，])/).map(part=><span className={styles.headingPart} key={part}>{part}</span>)}</p><Link className={styles.primary} href={`/concepts/${feature.slug}?lang=${locale}`}>{({ja:`${feature.title[locale]}の解説を読む`,en:`Explore ${feature.title[locale]}`,zh:`阅读${feature.title[locale]}的解说`})[locale]}<Arrow/></Link><p className={styles.aside}>{t.small}</p></div>{feature.simulation==='gravity'?<GravityLab locale={locale}/>:feature.imageUrl?<img loading="lazy" decoding="async" className={styles.conceptImage} src={feature.imageUrl} alt={feature.title[locale]}/>:<div className={styles.featureCopy}><p>{feature.levels[0][locale]}</p></div>}</div>:mode==='reference'?<div className={styles.search}><label htmlFor="concept-search">{t.search}</label><input id="concept-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div>:mode==='learn'?<div className={styles.pathIntro}><p>{({ja:'番号順でも、気になるテーマからでも。好きなところから始められます。',en:'Follow the order, or choose a topic that catches your eye.',zh:'可以按顺序学习，也可以从感兴趣的主题开始。'})[locale]}</p>{entries[0]?<Link className={styles.primary} href={`/concepts/${entries[0].slug}?lang=${locale}`}>{t.start}<Arrow/></Link>:null}</div>:null}<section className={mode === 'discover' ? `${styles.catalog} ${styles.discoveryCatalog}` : styles.catalog}><label className={styles.domainFilter}>{({ja:'解説の分野',en:'Topic domain',zh:'知识领域'})[locale]}<select value={domain} onChange={e=>setDomain(e.target.value)}><option value="all">{({ja:'すべて',en:'All',zh:'全部'})[locale]}</option>{DOMAINS.map((d,i)=>concepts.some(c=>c.domain===d) ? <option key={d} value={d}>{({ja:['宇宙','生命','人間','社会','数','言葉','物質','技術','芸術','地球'],en:['Space','Life','Human','Society','Math','Language','Matter','Technology','Art','Earth'],zh:['宇宙','生命','人类','社会','数学','语言','物质','技术','艺术','地球']})[locale][i]}</option> : null)}</select></label><h2>{mode==='discover'?t.related:mode==='learn'?t.path:t.all}</h2>{filtered.map((c,i)=><Link key={c.slug} className={styles.row} href={`/concepts/${c.slug}?lang=${locale}`}><span className={styles.number}>{String(i+1).padStart(2,'0')}</span><h3>{c.title[locale]}</h3><p>{c.summary[locale]}</p>{mode==='reference'?<code>{c.formula}</code>:null}<Arrow/></Link>)}{filtered.length===0?<p role="status" className={styles.empty}>{t.empty}</p>:null}</section>
+     <div className={discoveryStyles.readingSlot}>
+       <ReadingJourney catalog={concepts} locale={locale}/>
+     </div>
+     {!discover && quizList}
+   </main>
+ </KnowledgeShell>;
 }

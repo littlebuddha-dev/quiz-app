@@ -14,11 +14,17 @@ export function ConceptCollection({ concepts, locale, title }: { concepts: Conce
     {!concepts.length && <p role="status" className={styles.empty}>{({ja:'一致する解説はありません。別のキーワードを試してください。',en:'No matching topics. Try another keyword.',zh:'没有匹配的知识主题，请尝试其他关键词。'})[locale]}</p>}
   </section>;
 }
-export function QuizCollection({ quizzes, concepts = [], locale, title }: { quizzes: QuizPreview[]; concepts?: ConceptSummary[]; locale: Locale; title: string }) {
-  return <section className={styles.section} aria-label={title}><div className={styles.sectionHead}><div><span className={styles.kind}>{({ja:'答えて、理解を深める',en:'Learn by answering',zh:'通过答题加深理解'})[locale]}</span><h2>{title}</h2></div><Link href={`/?library=1&format=quiz&lang=${locale}`}>{({ja:'すべて見る',en:'View all',zh:'查看全部'})[locale]} →</Link></div>
+export function QuizCollection({ quizzes, concepts = [], locale, title, compact = false }: { compact?: boolean; quizzes: QuizPreview[]; concepts?: ConceptSummary[]; locale: Locale; title: string }) {
+  return <section className={compact ? `${styles.section} ${styles.compact}` : styles.section} aria-label={title}>
+    <div className={styles.sectionHead}>
+      <h2>{title}</h2>
+      <Link href={`/?library=1&format=quiz&lang=${locale}`}>
+        {({ja:'すべてのクイズ',en:'All quizzes',zh:'全部测验'})[locale]} →
+      </Link>
+    </div>
     <div className={styles.quizzes}>{quizzes.map(q => {
       const t = quizPreviewTitle(q, locale);
-      return <article key={q.id} className={styles.quiz}><Link href={`/watch/${q.id}?lang=${locale}`}>
+      return <article key={q.id} className={styles.quiz}><Link href={`/watch/${q.id}?lang=${locale}${compact ? '#quiz-question' : ''}`}>
         <div className={styles.media}>{(t?.imageUrl || q.imageUrl) ? <img src={t?.imageUrl || q.imageUrl} alt="" loading="lazy" decoding="async"/> : <span>?</span>}</div>
         <span className={styles.kind}>{({ja:'クイズ',en:'Quiz',zh:'测验'})[locale]} · {({ja:`${q.targetAge}歳向け`,en:`Age ${q.targetAge}`,zh:`${q.targetAge}岁`})[locale]}</span><h3>{t?.title || ({ja:'クイズに挑戦',en:'Try this quiz',zh:'挑战测验'})[locale]} <span aria-hidden="true">→</span></h3></Link>
         {concepts.filter(c=>c.quizIds.includes(q.id)).map(c=><Link className={styles.connection} key={c.slug} href={`/concepts/${c.slug}?lang=${locale}`}>{({ja:'解説',en:'Read',zh:'阅读'})[locale]}：{c.title[locale]} →</Link>)}

@@ -49,4 +49,32 @@ export const additionalConcepts: KnowledgeConcept[] = [
     sources: [{ label: 'OpenStax · Prealgebra 2e · Visualize Fractions', url: 'https://openstax.org/books/prealgebra-2e/pages/4-1-visualize-fractions', evidence: 'A fraction describes equal parts of a whole. The denominator is the total number of equal parts and the numerator counts selected parts. Equivalent fractions represent the same value; multiplying numerator and denominator by the same nonzero number preserves the value.' }],
     prerequisiteSlugs: [], relatedSlugs: [], quizIds: [], imageUrl: '', videoUrl: '', audioUrl: '', simulation: 'fractions',
   },
+  {
+    slug: 'dice-probability', domain: 'math', sortOrder: 5, featured: false,
+    title: l('サイコロの確率', 'Dice and probability', '骰子与概率'),
+    hook: l('合計が7と12、どちらが出やすい？', 'Would you pick a sum of 7 or 12?', '你会选点数之和为7还是12？'),
+    summary: l('赤と青のサイコロを振って、合計に出やすさの差が生まれる理由を探ろう。', 'Explore why some sums come up more often when you roll a red die and a blue die.', '掷一红一蓝两枚骰子，看看为什么有些点数之和更常出现。'),
+    levels: [
+      l('12が出るのは両方が6のときだけ。7なら、赤がどの目でも、ぴったりの青い目が一つあります。', 'Only two sixes make 12. For 7, every red face has a blue partner.', '只有两个6才能凑成12。要凑成7，红骰子的每个点数都能找到一个蓝色搭档。'),
+      l('赤の目が1なら、青は1から6までの6通り。赤が2でも同じです。表の6行に6マスずつ、全部で36通りです。', 'For a red 1, blue can show any of six faces. The same goes for a red 2. Six rows of six cells give 36 pairs.', '红骰子为1时，蓝骰子有6种可能。红骰子为2时也一样。表中6行，每行6格，共36种结果。'),
+      l('公平なサイコロを独立に振ると、各マスの確率は1/36。合計が7のマスは6個なので、確率は6/36、約分すると1/6です。', 'With independent rolls of fair dice, each cell has probability 1/36. Six cells give 7, so its probability is 6/36, or 1/6.', '独立掷两枚均匀的骰子，每格的概率是1/36。和为7的有6格，概率为6/36，约分后是1/6。'),
+      l('合計が2から7まで増えると、斜めに並ぶマスが一つずつ増えます。8からは赤の1に対応する青の目がなくなり、以後一つずつ減ります。合計をsとすると、組の数は6と、7からの距離との差です。', 'Each diagonal gains one cell as the sum rises from 2 to 7. At 8, a red 1 would need a blue 7. Each step beyond 7 loses one pair, so subtract the distance from 7 from six.', '和从2增到7时，斜线每次多一格。到8时，红色的1需要蓝色的7，已经无法配对。此后每次少一格，因此用6减去和与7的距离即可。'),
+    ],
+    formula: 'P(S = s) = (6 − |s − 7|) / 36,  s ∈ {2, …, 12}',
+    question: l('合計が10になる確率は？', 'What is the probability of a sum of 10?', '点数之和为10的概率是多少？'),
+    answers: [l('1/11','1/11','1/11'), l('2/36','2/36','2/36'), l('3/36','3/36','3/36')], correct: 2,
+    learning: {
+      objective: l('同じ確率で起こる組を数えて、合計の確率を求めよう。', 'Count equally likely pairs to find the probability of a sum.', '数出等可能的组合，求点数之和的概率。'),
+      example: l('合計を4に合わせよう。赤と青の順に読むと、(1,3)、(2,2)、(3,1)。36マスのうち3マスです。', 'Set the sum to 4. Reading red first gives (1,3), (2,2) and (3,1). That covers three of the 36 cells.', '把和调到4。先读红色，再读蓝色，得到(1,3)、(2,2)、(3,1)，共占36格中的3格。'),
+      misconception: l('確率が1/6でも、6回ごとに必ず1回出るわけではありません。次の一振りの確率は前の結果に左右されません。', 'A probability of 1/6 does not guarantee one hit every six rolls. Earlier rolls do not change the odds on the next independent roll.', '概率为1/6，并不保证每掷6次就出现一次。前面的结果不会改变下一次独立投掷的概率。'),
+      answerExplanations: [
+        l('合計は11種類。でも、その合計を作る組の数はそれぞれ違います。', 'There are eleven sums, but different numbers of pairs make each one.', '和有11种，但每种和对应的组合数不同。'),
+        l('赤4・青6と赤6・青4は、表の別々のマスです。5と5も忘れずに。', 'Red 4 with blue 6 and red 6 with blue 4 occupy different cells. Count the two fives too.', '红4蓝6和红6蓝4分占两格。别忘了还有两个5。'),
+        l('赤が4、5、6のとき、青は順に6、5、4。3通りなので3/36、つまり1/12です。', 'Red 4, 5 and 6 pair with blue 6, 5 and 4 respectively. Three pairs give 3/36, or 1/12.', '红色为4、5、6时，蓝色分别为6、5、4。共3种，概率是3/36，即1/12。'),
+      ],
+      transfer: l('1から4の数字が同じ確率で出るルーレットを独立に2回回します。4行4列の表を描いて、最も出やすい合計を探そう。', 'Spin a fair spinner numbered 1 to 4 twice independently. Draw a four-by-four grid. Which sum occurs most often in your grid?', '独立转动标有1到4的均匀转盘两次。画一张四行四列的表，哪种和出现得最多？'),
+    },
+    sources: [{ label: 'Math is Fun · An Experiment with Dice', url: 'https://www.mathsisfun.com/activity/dice-experiment-2.html', evidence: 'Two fair independent dice yield 36 equally likely pairs. Six pairs sum to seven and three sum to ten.' }],
+    prerequisiteSlugs: [], relatedSlugs: ['equivalent-fractions'], quizIds: [], imageUrl: '', videoUrl: '', audioUrl: '', simulation: 'dice',
+  },
 ];

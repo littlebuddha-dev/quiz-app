@@ -289,7 +289,7 @@ async function generateGeminiImage(params: GenerateImageParams): Promise<InlineI
   }
 
   const model = normalizeModelId(params.model || getDefaultImageModel('gemini'));
-  if (model === 'gemini-nano-banana-2.1') {
+  if (model === GEMINI_IMAGE_MODEL || model === 'gemini-nano-banana-2.1') {
     return generateNanobananaInteraction(apiKey, model, params.prompt, params.sourceImage);
   }
   const ai = new GoogleGenAI({ apiKey });

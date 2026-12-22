@@ -175,7 +175,7 @@ export async function GET(req: NextRequest) {
       }, null, 2)));
 
       const zipBuffer = zip.toBuffer();
-      return new NextResponse(zipBuffer, {
+      return new NextResponse(new Uint8Array(zipBuffer), {
         headers: {
           'Content-Type': 'application/zip',
           'Content-Disposition': `attachment; filename="quiz_backup_images_${Date.now()}.zip"`,

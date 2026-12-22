@@ -17,9 +17,9 @@ function loadTs(file, mocks = {}) {
 }
 const models = loadTs('lib/ai-models.ts');
 const interactions = loadTs('lib/nanobanana-interactions.ts');
-test('Gemini catalog uses Nano Banana 2.1 for images without changing explicit legacy IDs', () => {
+test('Gemini catalog uses Nano Banana 3 for images without changing explicit legacy IDs', () => {
   for (const model of models.AI_MODELS.filter(model => model.provider === 'gemini')) {
-    assert.equal(model.imageModelId, 'gemini-nano-banana-2.1');
+    assert.equal(model.imageModelId, 'gemini-nano-banana-3');
   }
   assert.equal(models.normalizeModelId('gemini-3.1-flash-image'), 'gemini-3.1-flash-image');
 });
@@ -33,7 +33,7 @@ test('Interactions extracts the last final image and ignores thought and input i
   assert.equal(interactions.extractInteractionImage({ steps: [{ type: 'thought', content: [image] }] }), null);
   assert.equal(interactions.extractInteractionImage({ output_image: { data: 'invalid', mime_type: 'text/plain' } }), null);
 });
-test('Nano Banana 2.1 sends generation and editing requests through Interactions', async () => {
+test('Nano Banana 3 sends generation and editing requests through Interactions', async () => {
   const originalFetch = global.fetch;
   const requests = [];
   global.fetch = async (url, options) => {
@@ -50,7 +50,9 @@ test('Nano Banana 2.1 sends generation and editing requests through Interactions
     const params = { provider: 'gemini', model: models.GEMINI_IMAGE_MODEL, prompt: '日本語 English 简体中文', env: { GEMINI_API_KEY: 'test-key' } };
     assert.deepEqual(await configured.generateAIImage(params), { data: 'result', mimeType: 'image/png' });
     await configured.generateAIImage({ ...params, sourceImage: { data: 'source', mimeType: 'image/jpeg' } });
-    assert.equal(requests[0].model, 'gemini-nano-banana-2.1');
+    await configured.generateAIImage({ ...params, model: 'gemini-nano-banana-2.1' });
+    assert.equal(requests[0].model, 'gemini-nano-banana-3');
+    assert.equal(requests[2].model, 'gemini-nano-banana-2.1');
     assert.equal(requests[0].store, false);
     assert.deepEqual(requests[0].response_format, { type: 'image', mime_type: 'image/jpeg', image_size: '1K' });
     assert.deepEqual(requests[0].input, [{ type: 'text', text: params.prompt }]);
@@ -79,10 +81,14 @@ const provider = loadTs('lib/ai-provider.ts', {
   './ai-models': models, './nanobanana': {},
   '@google/genai': { GoogleGenAI: class { models = { generateContent: async () => ({ text: '{}', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, thoughtsTokenCount: 30 } }) }; } },
 });
-test('latest default and explicit older modes resolve independently', () => {
-  assert.equal(models.getModelById(models.DEFAULT_MODEL_ID).generatorId, 'gemini-3.8-flash');
-  assert.equal(models.getModelById('hybrid-gemini37-flash').generatorId, 'gemini-3.7-flash');
-  assert.equal(models.normalizeModelId(models.GEMINI_FALLBACK_TEXT_MODEL), 'gemini-3.6-flash');
+test('default and legacy presets resolve to supported models', () => {
+  assert.equal(models.getModelById(models.DEFAULT_MODEL_ID).generatorId, 'gemini-4-hydrogen');
+  assert.equal(models.getModelById('hybrid-gemini37-flash').generatorId, 'gemini-3.8-flash');
+  assert.equal(models.findAIModel('hybrid-gemini25-pro').generatorId, 'gemini-3.8-flash');
+  assert.equal(models.findAIModel('hybrid-gemini2-flash').generatorId, 'gemini-3.5-flash-lite');
+  assert.equal(models.findAIModel('hybrid-openai-gpt5.4-mini').provider, 'openai');
+  assert.equal(models.findAIModel('gpt-5.4-mini').generatorId, 'gpt-6-luna');
+  assert.equal(models.findAIModel('unknown-model'), undefined);
   for (const model of models.AI_MODELS) assert.equal(models.getModelById(model.generatorId).provider, model.provider);
 });
 test('all selectable text models have explicit pricing', () => {
@@ -92,10 +98,10 @@ test('all selectable text models have explicit pricing', () => {
 test('Gemini introductory pricing expires at the documented boundary', () => {
   assert.equal(models.calculateEstimatedCost('gemini-3.8-flash', 1e6, 1e6, new Date('2026-12-31T23:59:59Z')), 4.5);
   assert.equal(models.calculateEstimatedCost('gemini-3.8-flash', 1e6, 1e6, new Date('2027-01-01T00:00:00Z')), 9);
-  assert.equal(models.calculateEstimatedCost(models.DEFAULT_MODEL_ID, 1e6, 1e6, new Date('2026-09-07')), 4.5);
+  assert.equal(models.calculateEstimatedCost(models.DEFAULT_MODEL_ID, 1e6, 1e6), 9);
 });
 test('new OpenAI models use their own rates and provider', () => {
-  for (const [model, cost] of [['gpt-6-astra', 60], ['gpt-5.6-sol', 24], ['gpt-5.6-terra', 14], ['gpt-5.6-luna', 1.4]]) {
+  for (const [model, cost] of [['gpt-6.3-astra', 48], ['gpt-6.2-sol', 12], ['gpt-6.1-terra', 6], ['gpt-6-luna', 0.6]]) {
     assert.equal(provider.inferAIProvider(model), 'openai');
     assert.equal(models.calculateEstimatedCost(model, 1e6, 1e6), cost);
   }
@@ -114,7 +120,7 @@ test('Gemini usage includes billable thinking tokens', async () => {
 test('all current OpenAI tiers preserve the Responses JSON contract', async () => {
   const originalFetch = global.fetch;
   try {
-    for (const model of ['gpt-6-astra', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna']) {
+    for (const model of models.AI_MODELS.filter(entry => entry.provider === 'openai').map(entry => entry.generatorId)) {
       global.fetch = async (url, init) => {
         assert.equal(url, 'https://api.openai.com/v1/responses');
         const body = JSON.parse(init.body);
